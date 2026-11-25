@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MdFilterAlt } from 'react-icons/md';
 import { isColumnFilterActive } from './columnFilters';
+import { useHorizontalScrollLock } from './useHorizontalScrollLock';
 import styles from './ColumnFilter.module.css';
 
 const OPERATORS = [
@@ -30,7 +31,12 @@ const ColumnFilter = ({ sections, value, onApply }) => {
   const [draft, setDraft] = useState(null);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const rootRef = useRef(null);
+  const panelRef = useRef(null);
   const triggerRef = useRef(null);
+
+  // Пока панель открыта, горизонтальная прокрутка таблицы заблокирована,
+  // чтобы панель не «уезжала» от своей колонки.
+  useHorizontalScrollLock(open, panelRef);
 
   const emptyDraft = () => ({
     section: sections[0].value,
@@ -115,6 +121,7 @@ const ColumnFilter = ({ sections, value, onApply }) => {
       </button>
 
       <div
+        ref={panelRef}
         className={`${styles.panel} ${open ? styles.panelOpen : ''}`}
         style={pos}
         aria-hidden={!open}

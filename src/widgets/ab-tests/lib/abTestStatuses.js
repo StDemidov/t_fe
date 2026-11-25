@@ -31,10 +31,16 @@ export const AB_TEST_ACTIVE_STATUSES = {
   212: { label: 'Ожидает завершения', tone: 'neutral' },
 };
 
+/** Статусы завершённого теста — раздел «Завершенные». */
+export const AB_TEST_FINISHED_STATUSES = {
+  12: { label: 'Завершен', tone: 'neutral' },
+};
+
 /** Объединённая карта для поиска статуса в любом разделе. */
 const ALL_STATUSES = {
   ...AB_TEST_STATUSES,
   ...AB_TEST_ACTIVE_STATUSES,
+  ...AB_TEST_FINISHED_STATUSES,
 };
 
 /** Статусы, у которых есть кнопка удаления в «В обработке». */

@@ -22,7 +22,7 @@ import abTestReducer from './slices/abTestsSlice';
 import campaignsReducer from './slices/campaignsSlice';
 import upcomingReducer from './slices/basePrints';
 import regorupReducer from './slices/regroupSlice';
-import mainDashboardReducer from './slices/mainDashboardSlice';
+import mainDashboardReducer from '../entities/dashboard/model/mainDashboardSlice';
 import inventoryReducer from '../components/inventory/redux/inventorySlice';
 import inventoryFilterReducer from '../components/inventory/redux/inventoryFilterSlice';
 import productCardsReducer from '../entities/product-card/model/productCardsSlice';

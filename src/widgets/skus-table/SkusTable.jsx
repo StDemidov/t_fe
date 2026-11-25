@@ -8,15 +8,25 @@ import {
 } from 'react';
 import { MdDragIndicator, MdOutlineUpdate } from 'react-icons/md';
 import { IoMdCloseCircle } from 'react-icons/io';
-import { FaRegSadCry } from 'react-icons/fa';
+import { FaRegSadCry, FaExternalLinkAlt, FaRubleSign } from 'react-icons/fa';
 import LazyLoad from 'react-lazyload';
 
-import { getVisibleColumns, sumDaily, lastDaily } from './columns';
+import {
+  COLUMNS,
+  COLUMNS_TOTAL,
+  getVisibleColumns,
+  sumDaily,
+  lastDaily,
+} from './columns';
 import { BarChart, LineChart, SignedLineChart, StackedBarChart, StepLineChart } from '../../shared/ui';
+import { getStatusMeta } from '../promo/PromoTable/statuses';
+import { getAbTestStatus } from '../ab-tests/lib/abTestStatuses';
 import ArticleCell from './ArticleCell';
 import ColumnFilter from './ColumnFilter';
-import { COLUMN_FILTERS } from './columnFilters';
+import { COLUMN_FILTERS, COLUMN_FILTERS_TOTAL } from './columnFilters';
+import OrdersToProcessorsCell from './OrdersToProcessorsCell';
 import SelfPriceCell from './SelfPriceCell';
+import StatusBadge from './StatusBadge';
 import TagsCell from './TagsCell';
 import TagsFilter from './TagsFilter';
 import styles from './SkusTable.module.css';
@@ -105,8 +115,14 @@ const LazyChart = ({ height, children }) => {
  * columnOrder (массив ID) и hiddenColumns (Set). resetTrigger сбрасывает
  * всё к исходному порядку.
  */
-const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onPatternFilter, onAbcAllFilter, onAbcCategoryFilter, columnFilters, onColumnFilter, tagsFilters, resetTrigger = 0 }) => {
-  const allColumns = useMemo(() => getVisibleColumns(), []);
+const SkusTable = ({ items, footerItems = [], withBreakdown = true, onTagFilter, onCategoryFilter, onPatternFilter, onAbcAllFilter, onAbcCategoryFilter, columnFilters, onColumnFilter, tagsFilters, resetTrigger = 0 }) => {
+  // Набор колонок и конфиг числовых фильтров зависят от режима:
+  // разбивка FBW/FBS (/skus_metrics) или агрегаты (/skus_metrics_total).
+  const columnFiltersMap = withBreakdown ? COLUMN_FILTERS : COLUMN_FILTERS_TOTAL;
+  const allColumns = useMemo(
+    () => getVisibleColumns(withBreakdown ? COLUMNS : COLUMNS_TOTAL),
+    [withBreakdown]
+  );
   const defaultOrder = useMemo(() => allColumns.map((c) => c.id), [allColumns]);
 
   const [columnOrder, setColumnOrder] = useState(defaultOrder);
@@ -265,13 +281,18 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
       stocks: reduce('stocksLast'),
       ebitdaDayFbs: reduceDaily('totalEbitdaFbs'),
       ebitdaDayFbw: reduceDaily('totalEbitdaFbw'),
-      ebitdaDay: reduceDaily('totalEbitdaFbs') + reduceDaily('totalEbitdaFbw'),
+      // В режиме агрегатов — сумма готовых totalEbitdaSum по артикулам.
+      ebitdaDay: withBreakdown
+        ? reduceDaily('totalEbitdaFbs') + reduceDaily('totalEbitdaFbw')
+        : reduce('ebitdaDay'),
       ads: reduce('adsCostsSum'),
       ebitdaNoAds: reduce('ebitdaNoAdsSum'),
       addings: reduce('totalAddingsToCart'),
       clicks: reduce('totalClicks'),
       stocksLastFbw,
       stocksLastFbs,
+      // Текущие остатки без разбивки (режим агрегатов).
+      stocksLastCurrent: reduce('stocksCurrent'),
       stocksLastWay,
       stocksLastTotal: stocksLastFbw + stocksLastFbs + stocksLastWay,
       // CPO/CPS — среднее среди саммари по артикулам.
@@ -285,7 +306,7 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
       // ROI — среднее среди валидных значений (в долях), null пропускаются.
       roiAvg: roiAvgVal,
     };
-  }, [footerItems]);
+  }, [footerItems, withBreakdown]);
 
   const renderCell = (item, column) => {
     if (column.id === 'article') {
@@ -320,7 +341,12 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
         <LazyChart height={60}>
           <BarChart
             data={item.adsCosts || {}}
-            summary={sumDaily(item.adsCosts)}
+            // В режиме агрегатов сводки графиков — с разделением тысяч.
+            summary={
+              withBreakdown
+                ? sumDaily(item.adsCosts)
+                : formatNumber(sumDaily(item.adsCosts))
+            }
             height={60}
           />
         </LazyChart>
@@ -340,7 +366,9 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
         <LazyChart height={60}>
           <LineChart
             data={item[chartCf[0]] || {}}
-            summary={formatSummary(item[chartCf[1]])}
+            summary={(withBreakdown ? formatSummary : formatSummarySpaced)(
+              item[chartCf[1]]
+            )}
             height={60}
           />
         </LazyChart>
@@ -354,7 +382,9 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
         <LazyChart height={60}>
           <LineChart
             data={item[chartCf[0]] || {}}
-            summary={formatValue(item[chartCf[1]])}
+            summary={(withBreakdown ? formatValue : formatValueSpaced)(
+              item[chartCf[1]]
+            )}
             height={60}
           />
         </LazyChart>
@@ -373,7 +403,9 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
         <LazyChart height={60}>
           <LineChart
             data={item.buyoutPercent || {}}
-            summary={formatPercentValue(item.medianBuyoutPercent)}
+            summary={(withBreakdown ? formatPercentValue : formatPercentValueSpaced)(
+              item.medianBuyoutPercent
+            )}
             benchmark={item.medianCategoryBuyout}
             percent
             height={60}
@@ -395,6 +427,18 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
           </LazyChart>
           <div className={styles.sppRow}>
             <span className={styles.sppLabel}>СПП</span>
+            {!withBreakdown && (
+              <span
+                className={styles.sppPriceBadge}
+                title="Текущая цена с учётом СПП"
+              >
+                {item.currentPriceWithSPP === null ||
+                item.currentPriceWithSPP === undefined
+                  ? '—'
+                  : formatNumber(item.currentPriceWithSPP)}
+                <FaRubleSign className={styles.sppPriceIcon} />
+              </span>
+            )}
             <span className={styles.sppBadge}>
               {sppAmount === null || sppAmount === undefined
                 ? '—'
@@ -416,7 +460,10 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
         <LazyChart height={60}>
           <SignedLineChart
             data={item.ebitda || {}}
-            summary={s}
+            // В режиме агрегатов сводка — с разделением тысяч.
+            summary={
+              withBreakdown || s === null ? s : formatNumber(s)
+            }
             summaryColor={s !== null && s < 0 ? '#ff3b3b' : undefined}
             height={60}
           />
@@ -424,6 +471,18 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
       );
     }
     if (column.id === 'orders') {
+      // Режим агрегатов: один ряд заказов и готовая сумма с бекенда.
+      if (!withBreakdown) {
+        return (
+          <LazyChart height={60}>
+            <BarChart
+              data={item.orders || {}}
+              summary={formatNumber(item.ordersSum)}
+              height={60}
+            />
+          </LazyChart>
+        );
+      }
       return (
         <LazyChart height={60}>
           <StackedBarChart
@@ -449,6 +508,18 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
       );
     }
     if (column.id === 'sales') {
+      // Режим агрегатов: один ряд продаж и готовая сумма с бекенда.
+      if (!withBreakdown) {
+        return (
+          <LazyChart height={60}>
+            <BarChart
+              data={item.sales || {}}
+              summary={formatNumber(item.salesSum)}
+              height={60}
+            />
+          </LazyChart>
+        );
+      }
       return (
         <LazyChart height={60}>
           <StackedBarChart
@@ -474,6 +545,18 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
       );
     }
     if (column.id === 'stocks') {
+      // Режим агрегатов: один ряд остатков, сводка — последнее значение.
+      if (!withBreakdown) {
+        return (
+          <LazyChart height={60}>
+            <BarChart
+              data={item.stocks || {}}
+              summary={formatNumber(lastDaily(item.stocks) || 0)}
+              height={60}
+            />
+          </LazyChart>
+        );
+      }
       const fbwLast = lastDaily(item.stocksFbw);
       const fbsLast = lastDaily(item.stocksFbs);
       return (
@@ -502,14 +585,36 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
       );
     }
     if (column.id === 'stocksLast') {
-      const fbw = Number(item.stocksFbwCurrent) || 0;
-      const fbs = Number(item.stocksFbsCurrent) || 0;
       const way =
         (Number(item.quantityOnWayToClientCurrent) || 0) +
         (Number(item.quantityOnWayToWarehouseCurrent) || 0);
-      const total = fbw + fbs + way;
       const fmt = (v) =>
         new Intl.NumberFormat('ru-RU').format(Math.round(v));
+      // Режим агрегатов: строки «Остатки / В пути / Всего» без разбивки FBW/FBS.
+      if (!withBreakdown) {
+        const stocks = Number(item.stocksCurrent) || 0;
+        const lines = [
+          { label: 'Остатки', value: stocks },
+          { label: 'В пути', value: way },
+          { label: 'Всего', value: stocks + way, strong: true },
+        ];
+        return (
+          <div className={styles.stocksLines}>
+            {lines.map((line) => (
+              <span
+                key={line.label}
+                className={`${styles.stocksLine} ${line.strong ? styles.stocksLineStrong : ''}`}
+              >
+                <span className={styles.stocksLineLabel}>{line.label}</span>
+                <b className={styles.stocksLineValue}>{fmt(line.value)}</b>
+              </span>
+            ))}
+          </div>
+        );
+      }
+      const fbw = Number(item.stocksFbwCurrent) || 0;
+      const fbs = Number(item.stocksFbsCurrent) || 0;
+      const total = fbw + fbs + way;
       const lines = [
         { label: 'Остатки FBW', value: fbw },
         { label: 'Остатки FBS', value: fbs },
@@ -530,7 +635,42 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
         </div>
       );
     }
+    if (column.id === 'activeAd') {
+      const ad = item.activeAd;
+      if (!ad || ad.id === null || ad.id === undefined) {
+        return <StatusBadge label="Нет данных" tone="neutral" />;
+      }
+      const meta = getStatusMeta(Number(ad.status));
+      return (
+        <span className={styles.adCell}>
+          <StatusBadge label={meta.label} tone={meta.tone} title={meta.title} />
+          <a
+            href={`/tools/campaigns/${ad.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.adLink}
+            title="Открыть рекламную кампанию"
+          >
+            <FaExternalLinkAlt />
+          </a>
+        </span>
+      );
+    }
+    if (column.id === 'abTest') {
+      const info = item.abTestInfo;
+      const meta = info?.hasAbTestData
+        ? getAbTestStatus(info.lastAbTestStatus)
+        : null;
+      if (!meta) return <StatusBadge label="Нет данных" tone="neutral" />;
+      return (
+        <StatusBadge label={meta.label} tone={meta.tone} title={meta.label} />
+      );
+    }
     if (column.id === 'ordersToProcessors') {
+      // Режим агрегатов: сумма + выпадающий состав заказов переработчику.
+      if (!withBreakdown) {
+        return <OrdersToProcessorsCell item={item} />;
+      }
       const v = Number(item.ordersToProcessors) || 0;
       const cls =
         v === 0
@@ -541,17 +681,35 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
     if (
       column.id === 'turnoverFbs' ||
       column.id === 'turnoverFbw' ||
-      column.id === 'turnoverTotal'
+      column.id === 'turnoverTotal' ||
+      column.id === 'turnoverWarehouse' ||
+      column.id === 'turnoverWithOnWay'
     ) {
-      // Поле может прийти скаляром или словарём {дата: значение} (как остальные
-      // поля Fbs/Fbw) — в обоих случаях достаём итоговую величину.
-      const raw = item[column.key];
-      const byOrders =
-        raw && typeof raw === 'object' && !Array.isArray(raw)
-          ? Number(lastDaily(raw)) || 0
-          : Number(raw) || 0;
-      const medianBuyout = Number(item.medianBuyout) || 0;
-      const byBuyout = medianBuyout !== 0 ? byOrders / medianBuyout : null;
+      let byOrders;
+      let byBuyout;
+      if (
+        column.id === 'turnoverWarehouse' ||
+        column.id === 'turnoverWithOnWay'
+      ) {
+        // Режим агрегатов: готовые значения «по заказам» и «по выкупам»
+        // (пересчёт на выкуп уже сделан на бекенде).
+        byOrders = Number(item[`${column.id}Orders`]) || 0;
+        const rawBuyout = item[`${column.id}Sales`];
+        byBuyout =
+          rawBuyout === null || rawBuyout === undefined
+            ? null
+            : Number(rawBuyout);
+      } else {
+        // Поле может прийти скаляром или словарём {дата: значение} (как остальные
+        // поля Fbs/Fbw) — в обоих случаях достаём итоговую величину.
+        const raw = item[column.key];
+        byOrders =
+          raw && typeof raw === 'object' && !Array.isArray(raw)
+            ? Number(lastDaily(raw)) || 0
+            : Number(raw) || 0;
+        const medianBuyout = Number(item.medianBuyout) || 0;
+        byBuyout = medianBuyout !== 0 ? byOrders / medianBuyout : null;
+      }
       const fmt = (v) =>
         v === null || v === undefined || !Number.isFinite(Number(v))
           ? '—'
@@ -580,6 +738,18 @@ const SkusTable = ({ items, footerItems = [], onTagFilter, onCategoryFilter, onP
       );
     }
     if (column.id === 'ebitdaDay') {
+      // Режим агрегатов: один ряд EBITDA/день и готовая сумма с бекенда.
+      if (!withBreakdown) {
+        return (
+          <LazyChart height={60}>
+            <BarChart
+              data={item.totalEbitda || {}}
+              summary={formatNumber(item.ebitdaDay)}
+              height={60}
+            />
+          </LazyChart>
+        );
+      }
       return (
         <LazyChart height={60}>
           <StackedBarChart
@@ -643,9 +813,9 @@ const footerCellClass = (column) =>
   const bodyCellClass = (column) =>
     column.id === 'article'
       ? `${styles.cell} ${styles.fixedCol}`
-      : column.id === 'selfprice' || column.id === 'ordersToProcessors'
+      : column.id === 'selfprice' || column.id === 'ordersToProcessors' || column.id === 'activeAd' || column.id === 'abTest'
       ? `${styles.cell} ${styles.selfPriceColumn}`
-      : column.id === 'stocksLast' || column.id === 'turnoverFbs' || column.id === 'turnoverFbw' || column.id === 'turnoverTotal'
+      : column.id === 'stocksLast' || column.id === 'turnoverFbs' || column.id === 'turnoverFbw' || column.id === 'turnoverTotal' || column.id === 'turnoverWarehouse' || column.id === 'turnoverWithOnWay'
       ? `${styles.cell} ${styles.stocksLastColumn}`
       : column.id === 'ads' || column.id === 'orders' || column.id === 'sales' || column.id === 'stocks' || column.id === 'ebitdaDay' || column.id === 'ebitdaNoAds' || column.id === 'ebitda' || column.id === 'crToCart' || column.id === 'crCartToOrder' || column.id === 'crClickToOrder' || column.id === 'cpo' || column.id === 'cps' || column.id === 'roi' || column.id === 'buyout' || column.id === 'priceBeforeSpp'
       ? `${styles.cell} ${styles.adsCell}`
@@ -681,11 +851,12 @@ const footerCellClass = (column) =>
               options={tagsFilters[column.id].options}
               selected={tagsFilters[column.id].selected}
               onApply={tagsFilters[column.id].onApply}
+              title={tagsFilters[column.id].title}
             />
           )}
-          {COLUMN_FILTERS[column.id] && (
+          {columnFiltersMap[column.id] && (
             <ColumnFilter
-              sections={COLUMN_FILTERS[column.id]}
+              sections={columnFiltersMap[column.id]}
               value={columnFilters?.[column.id] ?? null}
               onApply={(filter) => onColumnFilter?.(column.id, filter)}
             />
@@ -728,6 +899,26 @@ const footerCellClass = (column) =>
     return `${(v * 100).toFixed(2)} %`;
   };
 
+  // Форматтеры режима агрегатов: те же сводки, но с разделением тысяч
+  // (неразрывные пробелы ru-RU).
+  /** Процентная сводка с разделением тысяч: два знака и знак %. */
+  const formatSummarySpaced = (value) =>
+    `${(Number(value) || 0).toLocaleString('ru-RU', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })} %`;
+
+  /** Сводка простого значения с разделением тысяч: до 2 знаков. */
+  const formatValueSpaced = (value) =>
+    (Number(value) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+
+  /** Доля (0–1) как процент с разделением тысяч. */
+  const formatPercentValueSpaced = (value) =>
+    `${((Number(value) || 0) * 100).toLocaleString('ru-RU', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })} %`;
+
   /** Содержимое ячейки футера для колонки по итогам отфильтрованных товаров. */
   const footerCellContent = (column) => {
     const breakdown = {
@@ -738,7 +929,17 @@ const footerCellClass = (column) =>
     }[column.id];
 
     // Колонки с разбивкой FBS / FBW / Всего: итоговая строка «Всего» внизу.
+    // В режиме агрегатов — одиночный итог.
     if (breakdown) {
+      if (!withBreakdown) {
+        const totalField = {
+          orders: 'orders',
+          sales: 'sales',
+          stocks: 'stocks',
+          ebitdaDay: 'ebitdaDay',
+        }[column.id];
+        return formatNumber(footerTotals[totalField]);
+      }
       const [fbs, fbw, total] = breakdown;
       const lines = [
         { label: 'FBS', value: footerTotals[fbs] },
@@ -813,6 +1014,31 @@ const footerCellClass = (column) =>
 
     // Колонка «Остатки последние»: итоги по отфильтрованным товарам.
     if (column.id === 'stocksLast') {
+      // Режим агрегатов: строки «Остатки / В пути / Всего» без разбивки FBW/FBS.
+      if (!withBreakdown) {
+        const lines = [
+          { label: 'Остатки', value: footerTotals.stocksLastCurrent },
+          { label: 'В пути', value: footerTotals.stocksLastWay },
+          {
+            label: 'Всего',
+            value: footerTotals.stocksLastCurrent + footerTotals.stocksLastWay,
+            strong: true,
+          },
+        ];
+        return (
+          <div className={styles.stocksLines}>
+            {lines.map((line) => (
+              <span
+                key={line.label}
+                className={`${styles.stocksLine} ${line.strong ? styles.stocksLineStrong : ''}`}
+              >
+                <span className={styles.stocksLineLabel}>{line.label}</span>
+                <b className={styles.stocksLineValue}>{formatNumber(line.value)}</b>
+              </span>
+            ))}
+          </div>
+        );
+      }
       const lines = [
         { label: 'Остатки FBW', value: footerTotals.stocksLastFbw },
         { label: 'Остатки FBS', value: footerTotals.stocksLastFbs },

@@ -1,1 +1,1 @@
-export { fetchSkusMetrics } from './fetchSkusMetrics';
+export { fetchSkusMetrics, fetchSkusMetricsTotal } from './fetchSkusMetrics';

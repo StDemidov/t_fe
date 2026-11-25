@@ -39,6 +39,19 @@ export const fetchSkusMetrics = async ({ startDate, endDate }) => {
 };
 
 /**
+ * Метрики SKU, агрегированные без разбивки FBW/FBS, за диапазон дат.
+ * Саммари (*Sum, *Total, медианы, ROI) уже посчитаны на бекенде.
+ * @param {{ startDate: string, endDate: string }} range даты в формате YYYY-mm-dd
+ * Ответ приходит уже готовым списком — без дополнительной нормализации.
+ */
+export const fetchSkusMetricsTotal = async ({ startDate, endDate }) => {
+  const res = await apiClient.get(endpoints.skusMetrics.getSkusMetricsTotal, {
+    params: { start_date: startDate, end_date: endDate },
+  });
+  return res.data || [];
+};
+
+/**
  * Себестоимости по всем SKU: на каждый артикул — словарь баркодов
  * с ценой с НДС и без НДС. Ответ уже готовый список — без нормализации.
  *

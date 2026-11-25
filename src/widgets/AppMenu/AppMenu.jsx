@@ -18,11 +18,11 @@ const AppMenu = () => {
   return (
     <nav className={styles.nav}>
       <ul className={styles.menuItems}>
-        {/* <li>
+        <li className={styles.menuItem}>
           <NavLink className={styles.navLink} to="." end content="Главная">
             Главная
           </NavLink>
-        </li> */}
+        </li>
         {(currentUser.permissions.vendorcodes ||
           currentUser.permissions.is_admin) && (
           <li className={styles.menuItem}>

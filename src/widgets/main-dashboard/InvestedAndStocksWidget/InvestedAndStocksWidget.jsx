@@ -4,11 +4,12 @@ import {
   fetchInvestedAndStocksData,
   selectInvestedAndStocksData,
   selectInvestedAndStocksIsLoading,
-} from '../../../../redux/slices/mainDashboardSlice';
-import { hostName } from '../../../../utils/host';
-import DonutChart from './DonutChart/DonutChart';
+} from '../../../entities/dashboard';
+import { hostName } from '../../../utils/host';
+import { endpoints } from '../../../api/endpoints';
+import DonutChart from '../DonutChart/DonutChart';
 
-const InvestedAndStocksContainer = () => {
+const InvestedAndStocksWidget = () => {
   const data = useSelector(selectInvestedAndStocksData);
   const isLoading = useSelector(selectInvestedAndStocksIsLoading);
   const dispatch = useDispatch();
@@ -16,7 +17,7 @@ const InvestedAndStocksContainer = () => {
   useEffect(() => {
     dispatch(
       fetchInvestedAndStocksData(
-        `${hostName}/dashboards/get_invested_and_stocks_data`
+        `${hostName}${endpoints.dashboards.investedAndStocks}`
       )
     );
   }, []);
@@ -30,4 +31,4 @@ const InvestedAndStocksContainer = () => {
   );
 };
 
-export default InvestedAndStocksContainer;
+export default InvestedAndStocksWidget;

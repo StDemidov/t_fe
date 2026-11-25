@@ -8,6 +8,8 @@ export const endpoints = {
   },
   skusMetrics: {
     getSkusMetrics: '/get_db_data/skus_metrics',
+    // Агрегированные метрики без разбивки FBW/FBS (облегчённая вкладка «Товары»).
+    getSkusMetricsTotal: '/get_db_data/skus_metrics_total',
     getSelfprices: '/get_db_data/selfprices',
   },
   skuDetail: {
@@ -16,6 +18,13 @@ export const endpoints = {
   },
   categories: {
     getCategories: '/get_db_data/categories_metrics',
+  },
+  dashboards: {
+    incomeAndBuyout: '/dashboards/income_and_buyout',
+    investedAndStocks: '/dashboards/invested_and_stocks',
+    roiByCategories: '/dashboards/roi_by_categories',
+    adsCostsCpoAndCps: '/dashboards/ads_costs_cpo_and_cps',
+    topItems: '/dashboards/top_items',
   },
   ordersToProcessors: {
     getPredicts: '/orders_to_processors/get_predicts',

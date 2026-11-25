@@ -114,6 +114,65 @@ export const COLUMN_FILTERS = {
   }),
 };
 
+/**
+ * Фильтры колонок для режима без разбивки FBW/FBS (/skus_metrics_total):
+ * вместо секций FBS/FBW — суммарные значения; оборачиваемость — две колонки
+ * (склад / с учётом в пути) с готовыми «по заказам»/«по выкупам».
+ */
+export const COLUMN_FILTERS_TOTAL = {
+  ...COLUMN_FILTERS,
+  // Цена: добавляется секция «Цена после СПП» (поле только режима агрегатов).
+  priceBeforeSpp: [
+    { value: 'price', label: 'Цена', get: (it) => lastDaily(it.price) },
+    { value: 'spp', label: 'Размер СПП', get: (it) => num(it.sppAmount) },
+    {
+      value: 'priceWithSpp',
+      label: 'Цена после СПП',
+      get: (it) =>
+        it.currentPriceWithSPP === null || it.currentPriceWithSPP === undefined
+          ? null
+          : num(it.currentPriceWithSPP),
+    },
+  ],
+  orders: single((it) => num(it.ordersSum)),
+  sales: single((it) => num(it.salesSum)),
+  stocks: single((it) => num(it.stocksLast)),
+  stocksLast: [
+    { value: 'stocks', label: 'Остатки', get: (it) => num(it.stocksCurrent) },
+    { value: 'way', label: 'В пути', get: onWayTotal },
+    {
+      value: 'total',
+      label: 'Всего',
+      get: (it) => num(it.stocksCurrent) + onWayTotal(it),
+    },
+  ],
+  turnoverWarehouse: [
+    {
+      value: 'orders',
+      label: 'По заказам',
+      get: (it) => num(it.turnoverWarehouseOrders),
+    },
+    {
+      value: 'buyout',
+      label: 'По выкупам',
+      get: (it) => num(it.turnoverWarehouseSales),
+    },
+  ],
+  turnoverWithOnWay: [
+    {
+      value: 'orders',
+      label: 'По заказам',
+      get: (it) => num(it.turnoverWithOnWayOrders),
+    },
+    {
+      value: 'buyout',
+      label: 'По выкупам',
+      get: (it) => num(it.turnoverWithOnWaySales),
+    },
+  ],
+  ebitdaDay: single((it) => num(it.ebitdaDay)),
+};
+
 /** Фильтр активен, когда заполнено значение (для «Между» — оба). */
 export const isColumnFilterActive = (filter) =>
   !!filter &&
@@ -156,8 +215,11 @@ export const matchesColumnFilter = (item, filter, sections) => {
   return matchValue(Number(v), filter);
 };
 
-/** Проходит ли артикул все активные фильтры колонок (по И). */
-export const matchesAllColumnFilters = (item, filters) =>
-  Object.entries(filters || {}).every(([columnId, filter]) =>
-    matchesColumnFilter(item, filter, COLUMN_FILTERS[columnId])
+/** Проходит ли артикул все активные фильтры колонок (по И).
+ *  withBreakdown=false — конфиг фильтров режима без разбивки FBW/FBS. */
+export const matchesAllColumnFilters = (item, filters, withBreakdown = true) => {
+  const map = withBreakdown ? COLUMN_FILTERS : COLUMN_FILTERS_TOTAL;
+  return Object.entries(filters || {}).every(([columnId, filter]) =>
+    matchesColumnFilter(item, filter, map[columnId])
   );
+};

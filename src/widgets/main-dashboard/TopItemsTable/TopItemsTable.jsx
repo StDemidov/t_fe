@@ -146,7 +146,7 @@ const TopItemsTable = ({ data = {}, endDate = null, isLoading = false }) => {
 
                 {/* Артикул */}
                 <td className={`${styles.td} ${styles.colSku}`} style={{ textAlign: 'left' }}>
-                  <SkuCell sku={row.sku} />
+                  <SkuCell sku={row.vendorCode ?? row.sku} />
                 </td>
 
                 {/* Объём продаж */}
@@ -158,7 +158,7 @@ const TopItemsTable = ({ data = {}, endDate = null, isLoading = false }) => {
 
                 {/* Доля продаж */}
                 <td className={`${styles.td} ${styles.colBadge}`}>
-                  <PercentBadge value={row.sales_percent ?? 0} decimals={2} />
+                  <PercentBadge value={row.sales_percent ?? 0} decimals={2} alreadyPercent />
                 </td>
 
                 {/* EBITDA */}
@@ -170,7 +170,7 @@ const TopItemsTable = ({ data = {}, endDate = null, isLoading = false }) => {
 
                 {/* Доля EBITDA */}
                 <td className={`${styles.td} ${styles.colBadge}`}>
-                  <PercentBadge value={row.ebitda_percent ?? 0} decimals={2} />
+                  <PercentBadge value={row.ebitda_percent ?? 0} decimals={2} alreadyPercent />
                 </td>
 
                 {/* Цена */}

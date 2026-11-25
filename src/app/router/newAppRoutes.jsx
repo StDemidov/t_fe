@@ -22,6 +22,7 @@ const withSuspense = (LazyComponent) => (
 );
 
 const ProductCardsPage = lazy(() => import('../../pages/ProductCardsPage'));
+const MainDashboardPage = lazy(() => import('../../pages/MainDashboardPage'));
 const SkusPage = lazy(() => import('../../pages/SkusPage'));
 const SkuDetailPage = lazy(() => import('../../pages/SkuDetailPage'));
 const CategoriesPage = lazy(() => import('../../pages/CategoriesPage'));
@@ -34,6 +35,10 @@ const PromoDetailPage = lazy(() => import('../../pages/PromoDetailPage'));
 export function NewAppRoutes() {
   return (
     <>
+      <Route
+        index
+        element={withSuspense(MainDashboardPage)}
+      />
       <Route
         path="tools/cards"
         element={withSuspense(ProductCardsPage)}

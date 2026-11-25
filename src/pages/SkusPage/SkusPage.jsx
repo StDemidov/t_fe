@@ -14,19 +14,25 @@ import {
   getDefaultStartDate,
   getDefaultEndDate,
 } from '../../entities/sku-metrics';
-import { fetchSkusMetrics as fetchSkusMetricsRaw } from '../../entities/sku-metrics/api/fetchSkusMetrics';
-import { fetchSelfprices as fetchSelfpricesRaw } from '../../entities/sku-metrics/api/fetchSkusMetrics';
+import {
+  fetchSkusMetrics as fetchSkusMetricsRaw,
+  fetchSkusMetricsTotal as fetchSkusMetricsTotalRaw,
+  fetchSelfprices as fetchSelfpricesRaw,
+} from '../../entities/sku-metrics/api/fetchSkusMetrics';
 import { fetchTags } from '../../entities/tags';
 
 import '../../app/styles/global.css';
 import { SkusTable } from '../../widgets/skus-table';
 import { matchesAllColumnFilters } from '../../widgets/skus-table/columnFilters';
+import { getStatusMeta } from '../../widgets/promo/PromoTable/statuses';
+import { getAbTestStatus } from '../../widgets/ab-tests/lib/abTestStatuses';
 import ExportModal from './ExportModal';
 import {
   SearchFilter,
   DateRangePicker,
   DropdownFilter,
   SortSelect,
+  SwitchFilter,
   TagsManagerModal,
 } from '../../shared/ui';
 import styles from './SkusPage.module.css';
@@ -44,6 +50,12 @@ const matchesQuery = (item, query) => {
     .toLowerCase()
     .includes(q);
 };
+
+/** Ключ localStorage для сохранённого положения переключателя разбивки. */
+const BREAKDOWN_STORAGE_KEY = 'skusPage.withFbsFbwBreakdown';
+
+/** Значение фильтра статуса для артикулов без данных (РК/AB-тест). */
+const NONE_STATUS = '__none__';
 
 /** Варианты сортировки по предвычисленным полям артикула. */
 const SORT_OPTIONS = [
@@ -105,11 +117,20 @@ const SkusPage = () => {
   const [filterStyle, setFilterStyle] = useState([]);
   const [filterAbcAll, setFilterAbcAll] = useState([]);
   const [filterAbcCat, setFilterAbcCat] = useState([]);
+  // Фильтры по статусам колонок «Реклама» и «AB-тест» (режим агрегатов).
+  const [filterAdsStatus, setFilterAdsStatus] = useState([]);
+  const [filterAbTestStatus, setFilterAbTestStatus] = useState([]);
   // Числовые фильтры колонок таблицы: { [columnId]: фильтр | null }.
   const [columnFilters, setColumnFilters] = useState({});
   // Фильтр по дате старта продаж (null — не задан): { startDate, endDate }.
   const [filterStartSale, setFilterStartSale] = useState(null);
   const [sortValue, setSortValue] = useState('ebitdaDay:desc');
+  // Режим таблицы: true — разбивка FBW/FBS (/skus_metrics),
+  // false — агрегаты без разбивки (/skus_metrics_total). По умолчанию выключен,
+  // выбор сохраняется в localStorage.
+  const [withBreakdown, setWithBreakdown] = useState(
+    () => localStorage.getItem(BREAKDOWN_STORAGE_KEY) === 'true'
+  );
   // Счётчик сброса порядка/видимости колонок таблицы.
   const [resetColumns, setResetColumns] = useState(0);
   // Ключ перезапуска поисковой строки при сбросе фильтров.
@@ -127,8 +148,30 @@ const SkusPage = () => {
   });
 
   useEffect(() => {
-    dispatch(fetchSkusMetrics(dateRange));
-  }, [dispatch, dateRange]);
+    dispatch(fetchSkusMetrics({ ...dateRange, withBreakdown }));
+  }, [dispatch, dateRange, withBreakdown]);
+
+  // Переключение режима разбивки FBW/FBS: сохраняем выбор и сбрасываем
+  // сортировку и числовые фильтры колонок — они могли ссылаться на поля
+  // FBS/FBW, которых нет в другом режиме. Остальные фильтры сохраняются.
+  const handleBreakdownChange = (next) => {
+    localStorage.setItem(BREAKDOWN_STORAGE_KEY, String(next));
+    setWithBreakdown(next);
+    setSortValue('ebitdaDay:desc');
+    setColumnFilters({});
+    // Фильтры статусов РК/AB-теста существуют только в режиме агрегатов.
+    setFilterAdsStatus([]);
+    setFilterAbTestStatus([]);
+  };
+
+  // В режиме агрегатов сортировок по FBS/FBW нет — только суммарные.
+  const sortOptions = useMemo(
+    () =>
+      withBreakdown
+        ? SORT_OPTIONS
+        : SORT_OPTIONS.filter((option) => !/Fbs|Fbw/.test(option.value)),
+    [withBreakdown]
+  );
 
   // Отдельный запрос всех тегов — нужен дальше для привязки тегов к артикулам.
   useEffect(() => {
@@ -176,6 +219,50 @@ const SkusPage = () => {
     };
   }, [items]);
 
+  // Варианты фильтров по статусам колонок «Реклама»/«AB-тест» — собираются
+  // из статусов, присутствующих у артикулов (только режим агрегатов).
+  const { adsStatusOptions, abTestStatusOptions } = useMemo(() => {
+    if (withBreakdown) {
+      return { adsStatusOptions: [], abTestStatusOptions: [] };
+    }
+    const adsSeen = new Map();
+    const abSeen = new Map();
+    items.forEach((item) => {
+      const ad = item.activeAd;
+      const adKey = ad?.id == null ? NONE_STATUS : String(ad.status);
+      if (!adsSeen.has(adKey)) {
+        adsSeen.set(adKey, {
+          value: adKey,
+          label:
+            adKey === NONE_STATUS
+              ? 'Нет данных'
+              : getStatusMeta(Number(ad.status)).label,
+        });
+      }
+      const info = item.abTestInfo;
+      const abKey = info?.hasAbTestData
+        ? String(info.lastAbTestStatus)
+        : NONE_STATUS;
+      if (!abSeen.has(abKey)) {
+        abSeen.set(abKey, {
+          value: abKey,
+          label:
+            abKey === NONE_STATUS
+              ? 'Нет данных'
+              : getAbTestStatus(info.lastAbTestStatus)?.label || 'Нет данных',
+        });
+      }
+    });
+    const sorted = (map) =>
+      [...map.values()].sort((a, b) =>
+        a.label.localeCompare(b.label, 'ru', { sensitivity: 'base' })
+      );
+    return {
+      adsStatusOptions: sorted(adsSeen),
+      abTestStatusOptions: sorted(abSeen),
+    };
+  }, [items, withBreakdown]);
+
   const filteredItems = useMemo(() => {
     const matches = (list, values) =>
       values.length === 0 ||
@@ -211,7 +298,24 @@ const SkusPage = () => {
         !filterAbcCat.includes(String(item.abcAmongCategoryCurrent))
       )
         return false;
-      if (!matchesAllColumnFilters(item, columnFilters)) return false;
+      if (!matchesAllColumnFilters(item, columnFilters, withBreakdown)) return false;
+      // Фильтры по статусам РК/AB-теста действуют только в режиме агрегатов.
+      if (
+        filterAdsStatus.length > 0 &&
+        !filterAdsStatus.includes(
+          item.activeAd?.id == null ? NONE_STATUS : String(item.activeAd.status)
+        )
+      )
+        return false;
+      if (
+        filterAbTestStatus.length > 0 &&
+        !filterAbTestStatus.includes(
+          item.abTestInfo?.hasAbTestData
+            ? String(item.abTestInfo.lastAbTestStatus)
+            : NONE_STATUS
+        )
+      )
+        return false;
       // Дата старта продаж внутри выбранного диапазона (включительно);
       // артикулы без даты при активном фильтре отсекаются.
       if (filterStartSale) {
@@ -238,6 +342,9 @@ const SkusPage = () => {
     filterAbcCat,
     columnFilters,
     filterStartSale,
+    withBreakdown,
+    filterAdsStatus,
+    filterAbTestStatus,
   ]);
 
   // Сортировка по одному выбранному полю.
@@ -318,6 +425,8 @@ const SkusPage = () => {
     setFilterStyle([]);
     setFilterAbcAll([]);
     setFilterAbcCat([]);
+    setFilterAdsStatus([]);
+    setFilterAbTestStatus([]);
     setColumnFilters({});
     setFilterStartSale(null);
   };
@@ -427,7 +536,11 @@ const SkusPage = () => {
       // Порядок колонок выгрузки. value — функция (item, date) => ячейка.
       // daily: true — значение зависит от даты; остальные колонки считаются
       // один раз на артикул и дублируются во все строки-даты.
-      const COLUMNS = [
+      // Набор колонок зависит от режима: в агрегатах нет разбивки FBS/FBW,
+      // дневных кликов/корзин и ABC по дням — CR приходят готовыми рядами,
+      // ABC берём из текущих значений.
+      const COLUMNS = withBreakdown
+      ? [
         { label: 'SKU', value: (it) => it.sku },
         { label: 'Старт продаж', value: (it) => it.startOfRealizationDate },
         { label: 'Артикул', value: (it) => it.vendorCode },
@@ -493,14 +606,70 @@ const SkusPage = () => {
         { label: 'Теги (основные)', value: (it) => joinTags(it.mainTags) },
         { label: 'Теги (ткань)', value: (it) => joinTags(it.clothTags) },
         { label: 'Теги (доп)', value: (it) => joinTags(it.otherTags) },
+      ]
+      : [
+        { label: 'SKU', value: (it) => it.sku },
+        { label: 'Старт продаж', value: (it) => it.startOfRealizationDate },
+        { label: 'Артикул', value: (it) => it.vendorCode },
+        { label: 'Дата', daily: true, value: (_it, date) => date },
+        { label: 'Категория', value: (it) => it.category },
+        { label: 'Стиль', value: (it) => it.style },
+        { label: 'Страна', value: (it) => it.countryOfOrigin },
+        { label: 'Лекало', value: (it) => it.pattern },
+        { label: 'Заказы', daily: true, value: (it, d) => at(it, d, 'orders') },
+        { label: 'Продажи', daily: true, value: (it, d) => at(it, d, 'sales') },
+        { label: 'Остатки', daily: true, value: (it, d) => at(it, d, 'stocks') },
+        {
+          label: 'Товары в пути',
+          value: (it) =>
+            (Number(it.quantityOnWayToClientCurrent) || 0) +
+            (Number(it.quantityOnWayToWarehouseCurrent) || 0),
+        },
+        {
+          label: 'Заказы переработчику',
+          value: (it) =>
+            it.ordersToProcessors ??
+            it.ordersToProcessorsData?.ordersToProcessorsTotal ??
+            0,
+        },
+        { label: 'EBITDA/День', daily: true, value: (it, d) => at(it, d, 'totalEbitda') },
+        { label: 'Цена до СПП', daily: true, value: (it, d) => at(it, d, 'price') },
+        { label: 'EBITDA', daily: true, value: (it, d) => at(it, d, 'ebitda') },
+        { label: 'Рекламные расходы', daily: true, value: (it, d) => at(it, d, 'adsCosts') },
+        { label: 'Процент выкупа', daily: true, value: (it, d) => at(it, d, 'buyoutPercent') },
+        { label: 'CR из клика в корзину', daily: true, value: (it, d) => at(it, d, 'clickToCartCR') },
+        { label: 'CR из корзины в заказ', daily: true, value: (it, d) => at(it, d, 'cartToOrderCR') },
+        { label: 'CR из клика в заказ', daily: true, value: (it, d) => at(it, d, 'clickToOrderCR') },
+        { label: 'ABC (бренд)', value: (it) => it.abcAmongAllCurrent },
+        { label: 'ABC (категория)', value: (it) => it.abcAmongCategoryCurrent },
+        { label: 'CPO', daily: true, value: (it, d) => at(it, d, 'cpo') },
+        { label: 'CPS', daily: true, value: (it, d) => at(it, d, 'cps') },
+        // ROI: roiPercent — исходные проценты бекенда (в обогащённых элементах
+        // roi хранится в долях), в сырых данных roi уже в процентах.
+        { label: 'ROI (%)', value: (it) => it.roiPercent ?? it.roi },
+        { label: 'Себестоимость с НДС', value: (it) => it.selfpriceWithNds },
+        { label: 'Себестоимость без НДС', value: (it) => it.selfpriceWithoutNds },
+        { label: 'Оборачиваемость (склад, по заказам)', value: (it) => it.turnoverWarehouseOrders },
+        { label: 'Оборачиваемость (склад, по выкупам)', value: (it) => it.turnoverWarehouseSales },
+        { label: 'Оборачиваемость (с учётом в пути, по заказам)', value: (it) => it.turnoverWithOnWayOrders },
+        { label: 'Оборачиваемость (с учётом в пути, по выкупам)', value: (it) => it.turnoverWithOnWaySales },
+        { label: 'Теги (основные)', value: (it) => joinTags(it.mainTags) },
+        { label: 'Теги (ткань)', value: (it) => joinTags(it.clothTags) },
+        { label: 'Теги (доп)', value: (it) => joinTags(it.otherTags) },
       ];
 
       // Дневные поля, из которых собирается набор дат артикула.
-      const DAILY_FIELDS = [
+      const DAILY_FIELDS = withBreakdown
+      ? [
         'ordersFbw', 'ordersFbs', 'salesFbw', 'salesFbs', 'stocksFbw',
         'stocksFbs', 'totalEbitdaFbw', 'totalEbitdaFbs', 'price', 'ebitda',
         'adsCosts', 'buyoutPercent', 'clicks', 'addingsToCart',
         'abcAmongAll', 'abcAmongCategory', 'cpo', 'cps',
+      ]
+      : [
+        'orders', 'sales', 'stocks', 'totalEbitda', 'price', 'ebitda',
+        'adsCosts', 'buyoutPercent', 'clickToCartCR', 'cartToOrderCR',
+        'clickToOrderCR', 'cpo', 'cps',
       ];
       // Отсортированный набор дат из дневных полей артикула.
       const collectDates = (item) => {
@@ -549,18 +718,20 @@ const SkusPage = () => {
   };
 
   // Выбор в модалке экспорта: все данные или отфильтрованные артикулы.
-  // «Все данные» берём из стора, если диапазон совпадает (их показывает
+  // «Все данные» берём из стора, если режим и диапазон совпадают (их показывает
   // таблица) — повторный запрос к API не нужен.
   const handleExportChoice = async (scope) => {
     setExportState('loading');
     try {
-      const rangeKey = `${dateRange.startDate}::${dateRange.endDate}`;
+      const rangeKey = `${withBreakdown ? 'split' : 'total'}::${dateRange.startDate}::${dateRange.endDate}`;
       const list =
         scope === 'filtered'
           ? filteredItems
           : loadedRangeKey === rangeKey && items.length > 0
           ? items
-          : await fetchSkusMetricsRaw(dateRange);
+          : withBreakdown
+          ? await fetchSkusMetricsRaw(dateRange)
+          : await fetchSkusMetricsTotalRaw(dateRange);
       if (!Array.isArray(list) || list.length === 0) {
         setExportState(null);
         return;
@@ -632,6 +803,12 @@ const SkusPage = () => {
       <header className="pageHeader">
         <h1 className="pageTitle">Товары</h1>
         <div className={styles.headerActions}>
+          <SwitchFilter
+            label="С разбивкой FBS/FBW"
+            checked={withBreakdown}
+            onChange={handleBreakdownChange}
+            disabled={isLoading}
+          />
           {user?.permissions?.is_admin === true ||
           user?.permissions?.tags_create === true ? (
             <button
@@ -788,7 +965,7 @@ const SkusPage = () => {
                 страницы (под календарём). */}
             <div className={styles.filtersRight}>
               <SortSelect
-                options={SORT_OPTIONS}
+                options={sortOptions}
                 value={sortValue}
                 onChange={setSortValue}
                 disabled={isLoading}
@@ -800,6 +977,7 @@ const SkusPage = () => {
             <SkusTable
               items={sortedItems}
               footerItems={filteredItems}
+              withBreakdown={withBreakdown}
               onTagFilter={handleTagFilter}
               onCategoryFilter={handleCategoryFilter}
               onPatternFilter={handlePatternFilter}
@@ -822,6 +1000,20 @@ const SkusPage = () => {
                   options: otherTagOptions,
                   selected: filterOtherTags,
                   onApply: setFilterOtherTags,
+                },
+                // Фильтры по статусам (рендерятся только в режиме агрегатов —
+                // колонок activeAd/abTest в режиме разбивки нет).
+                activeAd: {
+                  options: adsStatusOptions,
+                  selected: filterAdsStatus,
+                  onApply: setFilterAdsStatus,
+                  title: 'Фильтр по статусу РК',
+                },
+                abTest: {
+                  options: abTestStatusOptions,
+                  selected: filterAbTestStatus,
+                  onApply: setFilterAbTestStatus,
+                  title: 'Фильтр по статусу AB-теста',
                 },
               }}
               resetTrigger={resetColumns}

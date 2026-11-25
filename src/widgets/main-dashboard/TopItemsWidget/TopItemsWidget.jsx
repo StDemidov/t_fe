@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -6,11 +5,15 @@ import {
   selectDashboardDates,
   selectTopItemsData,
   selectTopItemsIsLoading,
-} from '../../../../redux/slices/mainDashboardSlice';
-import { hostName } from '../../../../utils/host';
-import TopItemsTable from './TopItemsTable/TopItemsTable';
+} from '../../../entities/dashboard';
+import { hostName } from '../../../utils/host';
+import { endpoints } from '../../../api/endpoints';
+import TopItemsTable from '../TopItemsTable/TopItemsTable';
 
-const TopItemsContainer = () => {
+// Таблица ждёт endDate Date-объектом: подписи дат строит от него.
+const toDate = (str) => (str ? new Date(`${str}T00:00:00`) : null);
+
+const TopItemsWidget = () => {
   const data = useSelector(selectTopItemsData);
   const dates = useSelector(selectDashboardDates);
   const isLoading = useSelector(selectTopItemsIsLoading);
@@ -18,11 +21,9 @@ const TopItemsContainer = () => {
 
   useEffect(() => {
     if (dates.startDate && dates.endDate) {
-      const start = format(dates.startDate, 'yyyy-MM-dd');
-      const end = format(dates.endDate, 'yyyy-MM-dd');
       dispatch(
         fetchTopItems(
-          `${hostName}/dashboards/get_top_items_data?start_date=${start}&end_date=${end}`
+          `${hostName}${endpoints.dashboards.topItems}?start_date=${dates.startDate}&end_date=${dates.endDate}`
         )
       );
     }
@@ -31,10 +32,10 @@ const TopItemsContainer = () => {
   return (
     <TopItemsTable
       data={data}
-      endDate={dates.endDate}
+      endDate={toDate(dates.endDate)}
       isLoading={isLoading}
     />
   );
 };
 
-export default TopItemsContainer;
+export default TopItemsWidget;

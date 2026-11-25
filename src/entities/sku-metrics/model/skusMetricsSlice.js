@@ -1,12 +1,15 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { fetchSkusMetrics as fetchSkusMetricsApi } from '../api';
+import {
+  fetchSkusMetrics as fetchSkusMetricsApi,
+  fetchSkusMetricsTotal as fetchSkusMetricsTotalApi,
+} from '../api';
 import { setError } from '../../../redux/slices/errorSlice';
 
 /** Ключ диапазона дат для кэша. */
 const rangeKey = ({ startDate, endDate }) => `${startDate}::${endDate}`;
 
-// Кэш по диапазону: готовые (уже обогащённые) элементы для мгновенного
-// отображения при повторном заходе на страницу с тем же диапазоном.
+// Кэш по режиму и диапазону: готовые (уже обогащённые) элементы для мгновенного
+// отображения при повторном заходе на страницу с тем же режимом и диапазоном.
 const cache = new Map();
 
 /**
@@ -27,21 +30,31 @@ const enrichChunked = async (payload, enrich) => {
   return out;
 };
 
+/**
+ * Загружает метрики SKU за диапазон дат.
+ * withBreakdown=true — /skus_metrics (разбивка FBW/FBS),
+ * withBreakdown=false — /skus_metrics_total (агрегаты, саммари с бекенда).
+ */
 export const fetchSkusMetrics = createAsyncThunk(
   'skusMetrics/fetch',
-  async (range, thunkAPI) => {
-    // Тот же диапазон уже получен — возвращаем из кэша мгновенно.
-    const key = rangeKey(range);
+  async ({ withBreakdown = true, ...range }, thunkAPI) => {
+    // Тот же режим и диапазон уже получены — возвращаем из кэша мгновенно.
+    const key = `${withBreakdown ? 'split' : 'total'}::${rangeKey(range)}`;
     if (cache.has(key)) {
       return { fromCache: true, items: cache.get(key), key };
     }
     try {
-      const payload = await fetchSkusMetricsApi(range);
+      const payload = withBreakdown
+        ? await fetchSkusMetricsApi(range)
+        : await fetchSkusMetricsTotalApi(range);
       // Обогащаем не на основном потоке единым блоком, а порциями, чтобы
       // интерфейс не «замирал» во время обработки большого ответа.
-      const items = await enrichChunked(payload, enrichItem);
+      const items = await enrichChunked(
+        payload,
+        withBreakdown ? enrichItem : enrichItemTotal
+      );
       cache.set(key, items);
-      // Храним только последний диапазон — избегаем утечки памяти.
+      // Храним только последний режим+диапазон — избегаем утечки памяти.
       if (cache.size > 1) {
         const oldest = cache.keys().next().value;
         if (oldest !== key) cache.delete(oldest);
@@ -243,6 +256,71 @@ const enrichItem = (item) => {
       totalClicks !== 0
         ? Math.round((totalOrders / totalClicks) * 100 * 100) / 100
         : 0,
+  };
+};
+
+/**
+ * Обогащение артикула из /skus_metrics_total (без разбивки FBW/FBS).
+ * Саммари уже посчитаны на бекенде — здесь только приводим поля к именам и
+ * форматам, которые ждут таблица, сортировка и футер:
+ * проценты выкупа/ROI — в долях (как в enrichItem), CR — в процентах.
+ */
+const enrichItemTotal = (item) => {
+  // Процент выкупа храним в долях (делим исходные проценты на 100).
+  const buyoutByDate = {};
+  for (const date of Object.keys(item.buyoutPercent || {})) {
+    const raw = Number(item.buyoutPercent[date]);
+    buyoutByDate[date] = Number.isFinite(raw) ? raw / 100 : null;
+  }
+  // Процент выкупа по категории — также в долях (для линии бенчмарка).
+  const categoryBuyoutByDate = {};
+  for (const date of Object.keys(item.categoryBuyoutPercent || {})) {
+    const raw = Number(item.categoryBuyoutPercent[date]);
+    categoryBuyoutByDate[date] = Number.isFinite(raw) ? raw / 100 : null;
+  }
+
+  // Медианный выкуп (в долях) — с бекенда приходит в процентах.
+  const medianBuyout = (Number(item.buyoutPercentMedian) || 0) / 100;
+  // ROI с бекенда — в процентах (null при нулевом знаменателе); храним в долях.
+  const roiPercent =
+    item.roi === null || item.roi === undefined ? null : Number(item.roi);
+
+  return {
+    ...item,
+    buyoutPercent: buyoutByDate,
+    medianBuyoutPercent: medianBuyout,
+    medianCategoryBuyout: medianDaily(categoryBuyoutByDate),
+    medianBuyout,
+    // ROI в долях для таблицы; roiPercent — исходные проценты (для выгрузки).
+    roi: roiPercent === null ? null : roiPercent / 100,
+    roiPercent,
+    ordersSum: Number(item.ordersSum) || 0,
+    salesSum: Number(item.salesSum) || 0,
+    // EBITDA/день (сумма за период) — база сортировки по умолчанию.
+    ebitdaDay: Number(item.totalEbitdaSum) || 0,
+    // Текущие остатки — для сортировки и футера.
+    stocksLast: Number(item.stocksCurrent) || 0,
+    adsCostsSum: Number(item.adsCostsSum) || 0,
+    // EBITDA/день без рекламы: датасет по дням и его сумма (с бекенда).
+    ebitdaNoAds: item.totalEbitdaWithoutAdsCosts || {},
+    ebitdaNoAdsSum: Number(item.totalEbitdaWithoutAdsCostsSum) || 0,
+    // Экономика рекламы (значения, не проценты) — готовые тоталы.
+    avgCpo: Number(item.cpoTotal) || 0,
+    avgCps: Number(item.cpsTotal) || 0,
+    // Заказы переработчику — сумма всех заказов переработчику.
+    ordersToProcessors:
+      Number(item.ordersToProcessorsData?.ordersToProcessorsTotal) || 0,
+    // По датам (проценты, уже посчитаны на бекенде).
+    crToCart: item.clickToCartCR || {},
+    crCartToOrder: item.cartToOrderCR || {},
+    crClickToOrder: item.clickToOrderCR || {},
+    // Тоталы (проценты).
+    totalCrToCart: Number(item.clickToCartCRTotal) || 0,
+    totalCartToOrder: Number(item.cartToOrderCRTotal) || 0,
+    totalClickToOrder: Number(item.clickToOrderCRTotal) || 0,
+    // Суммы кликов/корзин — для итоговых CR в футере таблицы.
+    totalAddingsToCart: Number(item.addingsToCartSum) || 0,
+    totalClicks: Number(item.clicksSum) || 0,
   };
 };
 

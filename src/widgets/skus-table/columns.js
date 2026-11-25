@@ -113,8 +113,7 @@ export const COLUMNS = [
     width: 220,
     key: 'turnoverTotal',
     render: (item) => item.turnoverTotal,
-  },
-  {
+  },  {
     id: 'ebitda',
     label: 'EBITDA',
     width: 220,
@@ -196,6 +195,58 @@ export const COLUMNS = [
 
 /** Колонки, закреплённые слева (менять местами нельзя). */
 export const FIXED_COLUMN_IDS = ['article'];
+
+/**
+ * Колонки оборачиваемости для режима без разбивки FBW/FBS: заменяют
+ * turnoverFbs/turnoverFbw/turnoverTotal. Бекенд отдаёт готовые значения
+ * «по заказам» и «по выкупам» (пересчёт на выкуп) для склада и с учётом пути.
+ */
+const TURNOVER_TOTAL_COLUMNS = [
+  {
+    id: 'turnoverWarehouse',
+    label: 'Обор-сть (склад)',
+    width: 220,
+    key: 'turnoverWarehouseOrders',
+    render: (item) => item.turnoverWarehouseOrders,
+  },
+  {
+    id: 'turnoverWithOnWay',
+    label: 'Обор-сть (с учётом в пути)',
+    width: 220,
+    key: 'turnoverWithOnWayOrders',
+    render: (item) => item.turnoverWithOnWayOrders,
+  },
+];
+
+/**
+ * Колонки «Реклама» и «AB-тест» — только режим агрегатов: поля
+ * activeAd/abTestInfo приходят только из /skus_metrics_total.
+ */
+const STATUS_TOTAL_COLUMNS = [
+  {
+    id: 'activeAd',
+    label: 'Реклама',
+    width: 200,
+    key: 'activeAd',
+    render: (item) => item.activeAd,
+  },
+  {
+    id: 'abTest',
+    label: 'AB-тест',
+    width: 180,
+    key: 'abTestInfo',
+    render: (item) => item.abTestInfo,
+  },
+];
+
+/** Колонки таблицы для режима без разбивки FBW/FBS (агрегаты по SKU). */
+export const COLUMNS_TOTAL = COLUMNS.flatMap((column) => {
+  if (column.id === 'turnoverFbs') return TURNOVER_TOTAL_COLUMNS;
+  if (column.id === 'turnoverFbw' || column.id === 'turnoverTotal') return [];
+  // «Реклама» и «AB-тест» вставляем следом за «Рекламные расходы».
+  if (column.id === 'ads') return [column, ...STATUS_TOTAL_COLUMNS];
+  return [column];
+});
 
 /** Возвращает видимые колонки в текущем порядке. */
 export const getVisibleColumns = (columns = COLUMNS) =>

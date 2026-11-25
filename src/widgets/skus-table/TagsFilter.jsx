@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MdFilterAlt } from 'react-icons/md';
+import { useHorizontalScrollLock } from './useHorizontalScrollLock';
 import styles from './TagsFilter.module.css';
 
 const normalize = (value) => String(value).toLowerCase();
@@ -13,15 +14,21 @@ const normalize = (value) => String(value).toLowerCase();
  * @param {Array<{ value: string, label: string }>} props.options
  * @param {Array<string>} props.selected — применённые значения
  * @param {(values: Array<string>) => void} props.onApply
+ * @param {string} [props.title='Фильтр по тегам'] — подсказка на иконке
  */
-const TagsFilter = ({ options = [], selected = [], onApply }) => {
+const TagsFilter = ({ options = [], selected = [], onApply, title = 'Фильтр по тегам' }) => {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState([]);
   const [search, setSearch] = useState('');
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const rootRef = useRef(null);
+  const panelRef = useRef(null);
   const triggerRef = useRef(null);
   const searchRef = useRef(null);
+
+  // Пока панель открыта, горизонтальная прокрутка таблицы заблокирована,
+  // чтобы панель не «уезжала» от своей колонки.
+  useHorizontalScrollLock(open, panelRef);
 
   // Панель позиционируется фиксированно от кнопки, чтобы не обрезаться
   // скролл-контейнером таблицы; прижимаем к правому краю вьюпорта.
@@ -109,7 +116,7 @@ const TagsFilter = ({ options = [], selected = [], onApply }) => {
         type="button"
         ref={triggerRef}
         className={`${styles.trigger} ${active ? styles.triggerActive : ''}`}
-        title="Фильтр по тегам"
+        title={title}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
@@ -117,6 +124,7 @@ const TagsFilter = ({ options = [], selected = [], onApply }) => {
       </button>
 
       <div
+        ref={panelRef}
         className={`${styles.panel} ${open ? styles.panelOpen : ''}`}
         style={pos}
         role="listbox"

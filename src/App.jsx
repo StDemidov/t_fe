@@ -33,7 +33,6 @@ import CampaignsCreate from './components/campaigns/CampaignsCreate/CampaignsCre
 import CampaignPage from './components/campaigns/CampaignPage/CampaignPage';
 import PrintsBaseMain from './components/prints_base/PrintsBaseMain';
 import MainRegroupPage from './components/regroup_tool/MainRegroupPage';
-import MainDashboardContainer from './components/main_dashboard/MainDashboardContainer';
 import InventoryPage from './components/inventory/components/InventoryPage';
 import ForbiddenPage from './components/forbidden/ForbiddenPage';
 import { NewAppRoutes } from './app/router';
@@ -49,7 +48,6 @@ function App() {
             {currentUser.token ? (
               <Routes>
                 <Route path="/" element={<MainLayout />}>
-                  {/* <Route index element={<MainDashboardContainer />} /> */}
                   <Route path="forbidden" element={<ForbiddenPage />} />
                   {/* <Route path="prints" element={<PrintsBaseMain />} />
                   <Route path="barcodes" element={<InventoryPage />} />

@@ -1,0 +1,60 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 20px;
+  box-sizing: border-box;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-family: 'Garet Book', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+
+/* Служебный статус / нет данных — серый */
+.toneNeutral {
+  background: var(--color-neutral-100);
+  border-color: var(--color-neutral-300);
+  color: var(--color-neutral-600);
+}
+
+/* Ожидание — жёлтый */
+.toneWait {
+  background: var(--color-status-attention-secondary);
+  border-color: #fde68a;
+  color: var(--color-status-attention-primary);
+}
+
+/* Активна / готова — зелёный */
+.toneSuccess {
+  background: var(--color-status-success-secondary);
+  border-color: #a7f3d0;
+  color: var(--color-status-success-primary);
+}
+
+/* Пауза / «нужно сделать» — оранжевый */
+.toneAttention {
+  background: var(--color-status-attention-secondary);
+  border-color: #fde68a;
+  color: var(--color-status-attention-primary);
+}
+
+/* Ошибка / заблокирована — красный */
+.toneError {
+  background: var(--color-status-error-secondary);
+  border-color: #fecaca;
+  color: var(--color-status-error-primary);
+}
+
+/* Процесс идёт — фиолетовый (фирменный) */
+.toneInfo {
+  background: var(--color-main-100);
+  border-color: var(--color-main-300, #c4b5fd);
+  color: var(--color-main-700);
+}
