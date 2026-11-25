@@ -645,7 +645,7 @@ const SkusTable = ({ items, footerItems = [], withBreakdown = true, onTagFilter,
         <span className={styles.adCell}>
           <StatusBadge label={meta.label} tone={meta.tone} title={meta.title} />
           <a
-            href={`/tools/campaigns/${ad.id}`}
+            href={`/promo/${ad.id}`}
             target="_blank"
             rel="noopener noreferrer"
             className={styles.adLink}
