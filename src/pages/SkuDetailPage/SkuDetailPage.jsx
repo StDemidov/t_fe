@@ -25,6 +25,7 @@ const FIELD_LABELS = {
   brand: 'Бренд',
   category: 'Категория',
   pattern: 'Лекало',
+  patternalt: 'Лекало (альт.)',
   style: 'Стиль',
   creationdate: 'Дата обнаружения',
   startofrealization: 'Старт продаж',
@@ -1116,7 +1117,14 @@ const SkuDetailPage = () => {
                     {FIELD_LABELS[normKey(key)] || key}
                   </span>
                   <span className={styles.fieldValue}>
-                    {formatValue(value)}
+                    {/* Альтернативное лекало рисуем плашкой, как основное. */}
+                    {normKey(key) === 'patternalt' && value ? (
+                      <span className={`${styles.badge} ${styles.badgePattern}`}>
+                        {formatValue(value)}
+                      </span>
+                    ) : (
+                      formatValue(value)
+                    )}
                   </span>
                 </div>
               ))}
@@ -1136,7 +1144,14 @@ const SkuDetailPage = () => {
                   {FIELD_LABELS[normKey(key)] || key}
                 </span>
                 <span className={styles.fieldValue}>
-                  {formatValue(value)}
+                  {/* Альтернативное лекало рисуем плашкой, как основное. */}
+                  {normKey(key) === 'patternalt' && value ? (
+                    <span className={`${styles.badge} ${styles.badgePattern}`}>
+                      {formatValue(value)}
+                    </span>
+                  ) : (
+                    formatValue(value)
+                  )}
                 </span>
               </div>
             ))}

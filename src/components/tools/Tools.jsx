@@ -81,6 +81,19 @@ const Tools = () => {
                 </div>
               </NavLink>
             )}
+            {(currentUser.permissions.is_admin ||
+              currentUser.permissions.vendorcodes) && (
+              <NavLink to="patterns" className={styles.link}>
+                <div className={styles.card}>
+                  <div className={styles.cardContent}>
+                    <p className={styles.cardTitle}>Управление лекалами</p>
+                    <p className={styles.cardPara}>
+                      Добавление альтернативных имен лекалам
+                    </p>
+                  </div>
+                </div>
+              </NavLink>
+            )}
           </div>
         </>
       )}

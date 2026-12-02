@@ -43,6 +43,7 @@ export const useOrdersToProcessorsData = ({
   tagsCloth,
   tagsOther,
   patterns,
+  patternsAlt,
   countries,
   abcAll,
   abcCat,
@@ -67,6 +68,7 @@ export const useOrdersToProcessorsData = ({
         tagsCloth,
         tagsOthers: tagsOther,
         patterns,
+        patternsAlt,
         countries,
         abcAll,
         abcCat,
@@ -74,7 +76,7 @@ export const useOrdersToProcessorsData = ({
         onlyFilled,
         extraOrders,
       }),
-    [items, searchQuery, categories, tagsMain, tagsCloth, tagsOther, patterns, countries, abcAll, abcCat, orderNames, onlyFilled, extraOrders]
+    [items, searchQuery, categories, tagsMain, tagsCloth, tagsOther, patterns, patternsAlt, countries, abcAll, abcCat, orderNames, onlyFilled, extraOrders]
   );
 
   const sortedSkuList = useMemo(
@@ -105,6 +107,18 @@ export const useOrdersToProcessorsData = ({
   );
   const optionPatterns = useMemo(
     () => optionsOf(collectField(items, 'pattern')),
+    [items]
+  );
+  // Альтернативное лекало: ключ может прийти в нижнем регистре.
+  const optionPatternsAlt = useMemo(
+    () =>
+      optionsOf([
+        ...new Set(
+          items.map((item) =>
+            String(item.patternAlt ?? item.patternalt ?? '')
+          )
+        ),
+      ].filter(Boolean)),
     [items]
   );
   const optionCountries = useMemo(
@@ -138,6 +152,7 @@ export const useOrdersToProcessorsData = ({
     optionTagsCloth,
     optionTagsOther,
     optionPatterns,
+    optionPatternsAlt,
     optionCountries,
     optionAbcAll,
     optionAbcCat,

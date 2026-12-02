@@ -58,6 +58,7 @@ const OrdersToProcessorsPage = () => {
   const [tagsCloth, setTagsCloth] = useState([]);
   const [tagsOther, setTagsOther] = useState([]);
   const [patterns, setPatterns] = useState([]);
+  const [patternsAlt, setPatternsAlt] = useState([]);
   const [countries, setCountries] = useState([]);
   const [abcAll, setAbcAll] = useState([]);
   const [abcCat, setAbcCat] = useState([]);
@@ -83,6 +84,7 @@ const OrdersToProcessorsPage = () => {
     tagsCloth,
     tagsOther,
     patterns,
+    patternsAlt,
     countries,
     abcAll,
     abcCat,
@@ -104,6 +106,7 @@ const OrdersToProcessorsPage = () => {
     optionTagsCloth,
     optionTagsOther,
     optionPatterns,
+    optionPatternsAlt,
     optionCountries,
     optionAbcAll,
     optionAbcCat,
@@ -116,6 +119,7 @@ const OrdersToProcessorsPage = () => {
     tagsCloth,
     tagsOther,
     patterns,
+    patternsAlt,
     countries,
     abcAll,
     abcCat,
@@ -183,6 +187,7 @@ const OrdersToProcessorsPage = () => {
     setTagsCloth([]);
     setTagsOther([]);
     setPatterns([]);
+    setPatternsAlt([]);
     setCountries([]);
     setAbcAll([]);
     setAbcCat([]);
@@ -348,6 +353,8 @@ const OrdersToProcessorsPage = () => {
           onTagsOtherChange={setTagsOther}
           patterns={patterns}
           onPatternsChange={setPatterns}
+          patternsAlt={patternsAlt}
+          onPatternsAltChange={setPatternsAlt}
           countries={countries}
           onCountriesChange={setCountries}
           abcAll={abcAll}
@@ -359,6 +366,7 @@ const OrdersToProcessorsPage = () => {
           optionTagsCloth={optionTagsCloth}
           optionTagsOther={optionTagsOther}
           optionPatterns={optionPatterns}
+          optionPatternsAlt={optionPatternsAlt}
           optionCountries={optionCountries}
           optionAbcAll={optionAbcAll}
           optionAbcCat={optionAbcCat}
@@ -413,6 +421,8 @@ const OrdersToProcessorsPage = () => {
         onTagsOtherChange={setTagsOther}
         patterns={patterns}
         onPatternsChange={setPatterns}
+        patternsAlt={patternsAlt}
+        onPatternsAltChange={setPatternsAlt}
         countries={countries}
         onCountriesChange={setCountries}
         abcAll={abcAll}
@@ -424,6 +434,7 @@ const OrdersToProcessorsPage = () => {
         optionTagsCloth={optionTagsCloth}
         optionTagsOther={optionTagsOther}
         optionPatterns={optionPatterns}
+        optionPatternsAlt={optionPatternsAlt}
         optionCountries={optionCountries}
         optionAbcAll={optionAbcAll}
         optionAbcCat={optionAbcCat}

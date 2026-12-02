@@ -51,6 +51,10 @@ export const endpoints = {
     finish: '/ab_tests/finish',
     delete: '/ab_tests/delete',
   },
+  patterns: {
+    getPatterns: '/patterns',
+    updateAltNames: '/patterns/alt_names',
+  },
   promo: {
     skusForCampaign: '/advert/skus_for_campaign',
     balance: '/advert/balance',

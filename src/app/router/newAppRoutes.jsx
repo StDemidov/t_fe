@@ -31,6 +31,7 @@ const AbTestsPage = lazy(() => import('../../pages/AbTestsPage'));
 const PromoPage = lazy(() => import('../../pages/PromoPage'));
 const PromoCreatePage = lazy(() => import('../../pages/PromoCreatePage'));
 const PromoDetailPage = lazy(() => import('../../pages/PromoDetailPage'));
+const PatternsPage = lazy(() => import('../../pages/PatternsPage'));
 
 export function NewAppRoutes() {
   return (
@@ -78,6 +79,10 @@ export function NewAppRoutes() {
       <Route
         path="promo/:id"
         element={withSuspense(PromoDetailPage)}
+      />
+      <Route
+        path="tools/patterns"
+        element={withSuspense(PatternsPage)}
       />
       {/* Новые маршруты — ниже */}
     </>

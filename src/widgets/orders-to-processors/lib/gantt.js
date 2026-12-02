@@ -197,6 +197,7 @@ export const filterPredictList = (list, filters) => {
     tagsCloth,
     tagsOthers,
     patterns,
+    patternsAlt,
     countries,
     abcAll,
     abcCat,
@@ -217,6 +218,11 @@ export const filterPredictList = (list, filters) => {
     if (tagsCloth.length > 0 && !includesAny(item.clothTags, tagsCloth)) return false;
     if (tagsOthers.length > 0 && !includesAny(item.otherTags, tagsOthers)) return false;
     if (patterns?.length > 0 && !patterns.includes(item.pattern)) return false;
+    // Альтернативное лекало: бекенд может прислать ключ в нижнем регистре.
+    if (patternsAlt?.length > 0) {
+      const patternAlt = item.patternAlt ?? item.patternalt;
+      if (!patternsAlt.includes(patternAlt)) return false;
+    }
     if (countries?.length > 0 && !countries.includes(item.country)) return false;
     if (abcAll?.length > 0 && !abcAll.includes(item.abcAmongAllCurrent)) return false;
     if (abcCat?.length > 0 && !abcCat.includes(item.abcAmongCategoryCurrent)) return false;

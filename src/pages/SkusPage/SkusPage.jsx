@@ -40,6 +40,9 @@ import styles from './SkusPage.module.css';
 /** Чисто числовой запрос = поиск по sku, буквенно-числовой = по vendorCode. */
 const isNumeric = (query) => /^\d+$/.test(query);
 
+/** Альтернативное лекало: бекенд может прислать ключ в нижнем регистре. */
+const patternAltOf = (item) => item.patternAlt ?? item.patternalt;
+
 const matchesQuery = (item, query) => {
   if (!query) return true;
   const q = query.toLowerCase();
@@ -114,6 +117,7 @@ const SkusPage = () => {
   const [filterOtherTags, setFilterOtherTags] = useState([]);
   const [filterCategory, setFilterCategory] = useState([]);
   const [filterPattern, setFilterPattern] = useState([]);
+  const [filterPatternAlt, setFilterPatternAlt] = useState([]);
   const [filterStyle, setFilterStyle] = useState([]);
   const [filterAbcAll, setFilterAbcAll] = useState([]);
   const [filterAbcCat, setFilterAbcCat] = useState([]);
@@ -186,6 +190,7 @@ const SkusPage = () => {
     otherTagOptions,
     categoryOptions,
     patternOptions,
+    patternAltOptions,
     styleOptions,
     abcAllOptions,
     abcCatOptions,
@@ -211,6 +216,14 @@ const SkusPage = () => {
       // Лекало: плюс вариант «Не определено» (пустое значение).
       patternOptions: [
         ...optionsOf(collectField('pattern')),
+        { value: '', label: 'Не определено' },
+      ],
+      // Альтернативное название лекала — также с вариантом «Не определено».
+      patternAltOptions: [
+        ...optionsOf(
+          [...new Set(items.map((item) => String(patternAltOf(item) || '')))]
+            .filter(Boolean)
+        ),
         { value: '', label: 'Не определено' },
       ],
       styleOptions: optionsOf(collectField('style')),
@@ -286,6 +299,14 @@ const SkusPage = () => {
         )
       )
         return false;
+      if (
+        filterPatternAlt.length > 0 &&
+        !filterPatternAlt.some(
+          (p) =>
+            p === '' ? !patternAltOf(item) : p === String(patternAltOf(item))
+        )
+      )
+        return false;
       if (filterStyle.length > 0 && !filterStyle.includes(String(item.style)))
         return false;
       if (
@@ -337,6 +358,7 @@ const SkusPage = () => {
     filterOtherTags,
     filterCategory,
     filterPattern,
+    filterPatternAlt,
     filterStyle,
     filterAbcAll,
     filterAbcCat,
@@ -422,6 +444,7 @@ const SkusPage = () => {
     setFilterOtherTags([]);
     setFilterCategory([]);
     setFilterPattern([]);
+    setFilterPatternAlt([]);
     setFilterStyle([]);
     setFilterAbcAll([]);
     setFilterAbcCat([]);
@@ -937,6 +960,13 @@ const SkusPage = () => {
                 options={patternOptions}
                 selected={filterPattern}
                 onApply={setFilterPattern}
+                disabled={isLoading}
+              />
+              <DropdownFilter
+                title="Лекало (альт.)"
+                options={patternAltOptions}
+                selected={filterPatternAlt}
+                onApply={setFilterPatternAlt}
                 disabled={isLoading}
               />
               <DropdownFilter

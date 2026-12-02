@@ -40,6 +40,8 @@ const OrdersToProcessorsToolbar = ({
   onTagsOtherChange,
   patterns,
   onPatternsChange,
+  patternsAlt,
+  onPatternsAltChange,
   countries,
   onCountriesChange,
   abcAll,
@@ -56,6 +58,7 @@ const OrdersToProcessorsToolbar = ({
   optionTagsCloth,
   optionTagsOther,
   optionPatterns,
+  optionPatternsAlt,
   optionCountries,
   optionAbcAll,
   optionAbcCat,
@@ -213,6 +216,13 @@ const OrdersToProcessorsToolbar = ({
             options={optionPatterns}
             selected={patterns}
             onApply={onPatternsChange}
+            disabled={disabled}
+          />
+          <DropdownFilter
+            title="Лекало (альт.)"
+            options={optionPatternsAlt}
+            selected={patternsAlt}
+            onApply={onPatternsAltChange}
             disabled={disabled}
           />
           <DropdownFilter

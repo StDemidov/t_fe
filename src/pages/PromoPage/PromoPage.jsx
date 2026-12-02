@@ -208,6 +208,10 @@ const matchesQuery = (item, query) => {
  * Имена модулей (promo) намеренно не содержат «ad» — иначе расширения
  * блокировщиков рекламы в браузере режут загрузку модулей (ERR_BLOCKED_BY_CLIENT).
  */
+
+/** Альтернативное лекало: бекенд может прислать ключ в нижнем регистре. */
+const patternAltOf = (item) => item.patternAlt ?? item.patternalt;
+
 const PromoPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -224,6 +228,7 @@ const PromoPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState([]);
   const [filterPattern, setFilterPattern] = useState([]);
+  const [filterPatternAlt, setFilterPatternAlt] = useState([]);
   const [filterStatus, setFilterStatus] = useState([]);
   const [filterBidType, setFilterBidType] = useState([]);
   const [filterFixation, setFilterFixation] = useState([]);
@@ -278,7 +283,7 @@ const PromoPage = () => {
   };
 
   // Значения фильтров — из категорий/лекал/статусов уже загруженных кампаний.
-  const { categoryOptions, patternOptions, statusOptions } = useMemo(() => {
+  const { categoryOptions, patternOptions, patternAltOptions, statusOptions } = useMemo(() => {
     const collectField = (field) =>
       [...new Set(items.map((item) => String(item[field] || '')))].filter(
         Boolean
@@ -300,6 +305,14 @@ const PromoPage = () => {
         ...optionsOf(collectField('pattern')),
         { value: '', label: 'Не определено' },
       ],
+      // Альтернативное название лекала — также с вариантом «Не определено».
+      patternAltOptions: [
+        ...optionsOf(
+          [...new Set(items.map((item) => String(patternAltOf(item) || '')))]
+            .filter(Boolean)
+        ),
+        { value: '', label: 'Не определено' },
+      ],
       statusOptions: statusCodes.map((code) => ({
         value: String(code),
         label: getStatusMeta(code).label,
@@ -319,6 +332,14 @@ const PromoPage = () => {
         filterPattern.length > 0 &&
         !filterPattern.some(
           (p) => (p === '' ? !item.pattern : p === String(item.pattern))
+        )
+      )
+        return false;
+      if (
+        filterPatternAlt.length > 0 &&
+        !filterPatternAlt.some(
+          (p) =>
+            p === '' ? !patternAltOf(item) : p === String(patternAltOf(item))
         )
       )
         return false;
@@ -354,6 +375,7 @@ const PromoPage = () => {
     searchQuery,
     filterCategory,
     filterPattern,
+    filterPatternAlt,
     filterStatus,
     filterBidType,
     filterFixation,
@@ -413,6 +435,7 @@ const PromoPage = () => {
     setSearchResetKey((n) => n + 1);
     setFilterCategory([]);
     setFilterPattern([]);
+    setFilterPatternAlt([]);
     setFilterStatus([]);
     setFilterBidType([]);
     setFilterFixation([]);
@@ -698,6 +721,13 @@ const PromoPage = () => {
             options={patternOptions}
             selected={filterPattern}
             onApply={setFilterPattern}
+            disabled={isLoading}
+          />
+          <DropdownFilter
+            title="Лекало (альт.)"
+            options={patternAltOptions}
+            selected={filterPatternAlt}
+            onApply={setFilterPatternAlt}
             disabled={isLoading}
           />
           <DropdownFilter
