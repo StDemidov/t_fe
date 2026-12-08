@@ -64,13 +64,23 @@ const SkuCell = ({ sku }) => {
   );
 };
 
+// Значение, по которому сортируем строки в каждом топе:
+// продажи и EBITDA — сумма за период, ROI — готовое поле.
+const SORT_VALUE = {
+  top_10_by_sales: (item) => (item.sales ?? []).reduce((s, v) => s + v, 0),
+  top_10_by_ebitda: (item) => (item.ebitda ?? []).reduce((s, v) => s + v, 0),
+  top_10_by_roi: (item) => item.roi ?? 0,
+};
+
 const TopItemsTable = ({ data = {}, endDate = null, isLoading = false }) => {
   const [topKey, setTopKey] = useState('top_10_by_ebitda');
 
-  const rows = Object.entries(data[topKey] ?? {}).map(([sku, item]) => ({
-    sku,
-    ...item,
-  }));
+  const rows = Object.entries(data[topKey] ?? {})
+    .map(([sku, item]) => ({
+      sku,
+      ...item,
+    }))
+    .sort((a, b) => SORT_VALUE[topKey](b) - SORT_VALUE[topKey](a));
 
   const sampleLen = rows[0]?.sales?.length ?? 0;
   const dates = buildDates(endDate, sampleLen);

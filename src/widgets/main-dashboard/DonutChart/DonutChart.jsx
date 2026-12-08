@@ -40,6 +40,7 @@ const DonutChart = ({
   data = {},
   isLoading = false,
   title = 'Выручка и выкупы',
+  headerExtra = null,
 }) => {
   const canvasRef = useRef(null);
   const [hoveredName, setHoveredName] = useState(null);
@@ -222,7 +223,10 @@ const DonutChart = ({
   if (isLoading) {
     return (
       <div className={styles.card}>
-        <div className={styles.cardTitle}>{title}</div>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardTitle}>{title}</div>
+          {headerExtra && <div className={styles.headerExtra}>{headerExtra}</div>}
+        </div>
         <DonutSkeleton />
       </div>
     );
@@ -232,7 +236,10 @@ const DonutChart = ({
 
   return (
     <div className={styles.card}>
-      <div className={styles.cardTitle}>{title}</div>
+      <div className={styles.cardHeader}>
+        <div className={styles.cardTitle}>{title}</div>
+        {headerExtra && <div className={styles.headerExtra}>{headerExtra}</div>}
+      </div>
 
       <div className={styles.body}>
         {/* ── Donut ── */}

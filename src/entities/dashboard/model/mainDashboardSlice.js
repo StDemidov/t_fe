@@ -48,6 +48,8 @@ const mapInvestedAndStocks = (res) => {
     stocks: src?.stocks ?? 0,
     quantityOnWayToClient: src?.quantityOnWayToClient ?? 0,
     investedOnWayToClient: src?.investedOnWayToClient ?? 0,
+    quantityOnWayToClientWithBuyout: src?.quantityOnWayToClientWithBuyout ?? 0,
+    investedOnWayToClientWithBuyout: src?.investedOnWayToClientWithBuyout ?? 0,
     quantityOnWayToWarehouse: src?.quantityOnWayToWarehouse ?? 0,
     investedOnWayToWarehouse: src?.investedOnWayToWarehouse ?? 0,
   });

@@ -19,6 +19,19 @@
   box-shadow: 0 2px 12px rgba(83, 74, 183, 0.1);
 }
 
+/* Шапка: название + опциональный контрол справа */
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.headerExtra {
+  flex-shrink: 0;
+}
+
 .cardTitle {
   font-size: 11px;
   font-weight: 500;

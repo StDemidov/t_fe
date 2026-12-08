@@ -46,12 +46,17 @@ const DropdownFilter = ({
   const computePos = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return {};
-    // Панель фиксированной ширины прижимаем к краю вьюпорта, чтобы она не
-    // уходила за правый край экрана у крайних фильтров.
+    // Панель фиксированной ширины: если она уходит за правый край вьюпорта,
+    // выравниваем её правый край по правому краю кнопки, чтобы не липла
+    // к краю экрана у крайних фильтров.
     const width = Math.max(rect.width, 280);
     const margin = 16;
-    const left = Math.min(rect.left, window.innerWidth - width - margin);
-    return { top: rect.bottom + 4, left: Math.max(left, margin), width };
+    let left = rect.left;
+    if (left + width > window.innerWidth - margin) {
+      left = rect.right - width;
+    }
+    left = Math.min(Math.max(left, margin), window.innerWidth - width - margin);
+    return { top: rect.bottom + 4, left, width };
   };
 
   // При открытии начинаем с применённых значений, чистим поиск и фокусируем его.
