@@ -109,6 +109,25 @@ const FIXATION_OPTIONS = [
   { value: 'unfixed', label: 'Не зафиксирована' },
 ];
 
+/** Причина паузы → значение фильтра. */
+const PAUSE_REASON_OPTIONS = [
+  { value: 'user', label: 'От пользователя' },
+  { value: 'turnover', label: 'По оборачиваемости' },
+  { value: 'time', label: 'По времени' },
+];
+
+/**
+ * Причина паузы кампании по флагам isPausedByUser/isPausedByTurnover/
+ * isPausedByTime в порядке приоритета: пользователь > оборачиваемость > время.
+ * Не на паузе → null.
+ */
+const pauseReasonOf = (item) => {
+  if (item.isPausedByUser) return 'user';
+  if (item.isPausedByTurnover) return 'turnover';
+  if (item.isPausedByTime) return 'time';
+  return null;
+};
+
 const METRIC_SORT_OPTIONS = [
   ['spendSum', 'Траты'],
   ['viewsSum', 'Показы'],
@@ -234,6 +253,7 @@ const PromoPage = () => {
   const [filterFixation, setFilterFixation] = useState([]);
   const [filterActiveHours, setFilterActiveHours] = useState([]);
   const [filterTurnover, setFilterTurnover] = useState([]);
+  const [filterPauseReason, setFilterPauseReason] = useState([]);
   const [sortValue, setSortValue] = useState('spendSum:desc');
   // Выбранные кампании (id) для массовых действий.
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -368,6 +388,11 @@ const PromoPage = () => {
         !filterTurnover.includes(item.turnoverByBarcodes ? 'bySizes' : 'bySku')
       )
         return false;
+      if (
+        filterPauseReason.length > 0 &&
+        !filterPauseReason.includes(pauseReasonOf(item))
+      )
+        return false;
       return true;
     });
   }, [
@@ -381,6 +406,7 @@ const PromoPage = () => {
     filterFixation,
     filterActiveHours,
     filterTurnover,
+    filterPauseReason,
   ]);
 
   const sortOptions = useMemo(
@@ -441,6 +467,7 @@ const PromoPage = () => {
     setFilterFixation([]);
     setFilterActiveHours([]);
     setFilterTurnover([]);
+    setFilterPauseReason([]);
   };
 
   // Переключение выбора одной кампании.
@@ -758,6 +785,16 @@ const PromoPage = () => {
             onApply={setFilterTurnover}
             disabled={isLoading}
           />
+          {/* Причина паузы — только в «Активных». */}
+          {status === 'active' && (
+            <DropdownFilter
+              title="Причина паузы"
+              options={PAUSE_REASON_OPTIONS}
+              selected={filterPauseReason}
+              onApply={setFilterPauseReason}
+              disabled={isLoading}
+            />
+          )}
           {/* В «Завершенных» все кампании со статусом 12 — фильтр не нужен. */}
           {status !== 'finished' && (
             <DropdownFilter
