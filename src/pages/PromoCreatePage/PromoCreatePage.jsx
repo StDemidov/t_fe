@@ -464,10 +464,10 @@ const PromoCreatePage = () => {
     Number(roundedBudget.start) < MIN_START_BUDGET
       ? [`Стартовый бюджет не может быть меньше ${MIN_START_BUDGET}`]
       : []),
-    ...(campaignType === 'unified' && Number(clusterThresholds.views) <= 0
+    ...(Number(clusterThresholds.views) <= 0
       ? ['Порог показов для кластеров должен быть больше нуля']
       : []),
-    ...(campaignType === 'unified' && clusterThresholds.ctrValue <= 0
+    ...(clusterThresholds.ctrValue <= 0
       ? ['Порог CTR для кластеров должен быть больше нуля']
       : []),
     ...(checkTurnover && Number(turnover.threshold) <= 0
@@ -809,9 +809,7 @@ const PromoCreatePage = () => {
                   inputMode="numeric"
                   pattern="[0-9]*"
                   value={clusterThresholds.views}
-                  disabled={campaignType !== 'unified'}
                   className={
-                    campaignType === 'unified' &&
                     Number(clusterThresholds.views) <= 0
                       ? styles.inputInvalid
                       : ''
@@ -830,9 +828,7 @@ const PromoCreatePage = () => {
                   type="text"
                   inputMode="decimal"
                   value={clusterThresholds.ctr}
-                  disabled={campaignType !== 'unified'}
                   className={
-                    campaignType === 'unified' &&
                     clusterThresholds.ctrValue <= 0
                       ? styles.inputInvalid
                       : ''
@@ -1145,8 +1141,8 @@ const PromoCreatePage = () => {
             <div><span>Стартовый бюджет</span><strong>{roundedBudget.start || '—'} ₽</strong></div>
             <div><span>Порог пополнения</span><strong>{roundedBudget.floor || '—'} ₽</strong></div>
             <div><span>Сумма пополнения</span><strong>{roundedBudget.replenishment || '—'} ₽</strong></div>
-            <div><span>Порог показов для кластеров</span><strong>{campaignType === 'unified' ? clusterThresholds.views || '—' : '—'}</strong></div>
-            <div><span>Порог CTR для кластеров</span><strong>{campaignType === 'unified' && clusterThresholds.ctr ? `${clusterThresholds.ctr}%` : '—'}</strong></div>
+            <div><span>Порог показов для кластеров</span><strong>{clusterThresholds.views || '—'}</strong></div>
+            <div><span>Порог CTR для кластеров</span><strong>{clusterThresholds.ctr ? `${clusterThresholds.ctr}%` : '—'}</strong></div>
             <div>
               <span>Источник пополнения</span>
               <strong>
