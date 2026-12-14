@@ -254,6 +254,7 @@ const PromoPage = () => {
   const [filterActiveHours, setFilterActiveHours] = useState([]);
   const [filterTurnover, setFilterTurnover] = useState([]);
   const [filterPauseReason, setFilterPauseReason] = useState([]);
+  const [filterAuthor, setFilterAuthor] = useState([]);
   const [sortValue, setSortValue] = useState('spendSum:desc');
   // Выбранные кампании (id) для массовых действий.
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -303,7 +304,7 @@ const PromoPage = () => {
   };
 
   // Значения фильтров — из категорий/лекал/статусов уже загруженных кампаний.
-  const { categoryOptions, patternOptions, patternAltOptions, statusOptions } = useMemo(() => {
+  const { categoryOptions, patternOptions, patternAltOptions, statusOptions, authorOptions } = useMemo(() => {
     const collectField = (field) =>
       [...new Set(items.map((item) => String(item[field] || '')))].filter(
         Boolean
@@ -337,6 +338,7 @@ const PromoPage = () => {
         value: String(code),
         label: getStatusMeta(code).label,
       })),
+      authorOptions: optionsOf(collectField('author')),
     };
   }, [items]);
 
@@ -393,6 +395,11 @@ const PromoPage = () => {
         !filterPauseReason.includes(pauseReasonOf(item))
       )
         return false;
+      if (
+        filterAuthor.length > 0 &&
+        !filterAuthor.includes(String(item.author))
+      )
+        return false;
       return true;
     });
   }, [
@@ -407,6 +414,7 @@ const PromoPage = () => {
     filterActiveHours,
     filterTurnover,
     filterPauseReason,
+    filterAuthor,
   ]);
 
   const sortOptions = useMemo(
@@ -468,6 +476,7 @@ const PromoPage = () => {
     setFilterActiveHours([]);
     setFilterTurnover([]);
     setFilterPauseReason([]);
+    setFilterAuthor([]);
   };
 
   // Переключение выбора одной кампании.
@@ -795,6 +804,13 @@ const PromoPage = () => {
               disabled={isLoading}
             />
           )}
+          <DropdownFilter
+            title="Автор кампании"
+            options={authorOptions}
+            selected={filterAuthor}
+            onApply={setFilterAuthor}
+            disabled={isLoading}
+          />
           {/* В «Завершенных» все кампании со статусом 12 — фильтр не нужен. */}
           {status !== 'finished' && (
             <DropdownFilter

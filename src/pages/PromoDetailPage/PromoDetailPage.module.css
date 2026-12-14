@@ -147,6 +147,11 @@
   color: var(--color-status-info-primary);
 }
 
+.badgeAuthor {
+  background: var(--color-neutral-200);
+  color: var(--color-neutral-700);
+}
+
 .sectionTitle {
   margin: 0 0 14px;
   color: var(--color-neutral-600);

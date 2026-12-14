@@ -946,6 +946,7 @@ const PromoDetailPage = () => {
             </div>
             <div className={`card ${styles.infoCard}`}>
               <div className={styles.badges}>
+                <StatusCell item={campaign} />
                 {campaign.category && (
                   <span className={`${styles.badge} ${styles.badgeCategory}`}>
                     {campaign.category}
@@ -959,6 +960,11 @@ const PromoDetailPage = () => {
                 {campaign.country && (
                   <span className={`${styles.badge} ${styles.badgeCountry}`}>
                     {campaign.country}
+                  </span>
+                )}
+                {campaign.author && (
+                  <span className={`${styles.badge} ${styles.badgeAuthor}`}>
+                    {campaign.author}
                   </span>
                 )}
               </div>
@@ -990,7 +996,6 @@ const PromoDetailPage = () => {
                   </BadgeValue>
                 }
               />
-              <InfoRow label="Статус" value={<StatusCell item={campaign} />} />
               <InfoRow
                 label="Дата старта"
                 value={formatDate(campaign.creationDatetime)}
