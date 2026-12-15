@@ -1,0 +1,16 @@
+.info {
+  margin-bottom: 16px;
+}
+
+.infoText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-neutral-700);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}

@@ -73,4 +73,9 @@ export const endpoints = {
     create: '/advert/create_campaign',
     update: '/advert/update',
   },
+  reportExports: {
+    barcodeInfo: '/get_db_data/barcode_info',
+    mapSridFbsFbw: '/get_db_data/map_srid_fbs_fbw',
+    skuSizeBarcodes: '/get_db_data/sku_size_barcodes',
+  },
 };

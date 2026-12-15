@@ -23,3 +23,4 @@ export { default as TagsManagerModal } from './TagsManagerModal';
 export { default as AbTestCreateModal } from './AbTestCreateModal';
 export { default as AbTestStatsModal } from './AbTestStatsModal';
 export { default as ConfirmModal } from './ConfirmModal';
+export { default as Error } from './Error';

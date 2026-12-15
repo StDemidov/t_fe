@@ -43,15 +43,8 @@ const AppMenu = () => {
             </NavLink>
           </li>
         )}
-        {/* {(currentUser.permissions.barcodes_predicts ||
-          currentUser.permissions.is_admin) && (
-          <li>
-            <NavLink className={styles.navLink} to="barcodes" content="Баркоды">
-              Баркоды
-            </NavLink>
-          </li>
-        )} */}
-        {/* {(currentUser.permissions.prints_base_view ||
+        {/* База принтов — спящий инструмент (components/prints_base), раскомментировать после переноса на новую структуру.
+        {(currentUser.permissions.prints_base_view ||
           currentUser.permissions.is_admin) && (
           <li>
             <NavLink

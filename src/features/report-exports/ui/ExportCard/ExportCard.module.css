@@ -1,0 +1,162 @@
+.card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  /* Фиксированные размеры: карточка не прыгает по высоте/ширине
+  при смене состояний (кнопка → прогресс → плашка с кнопками). */
+  width: 280px;
+  min-height: 92px;
+}
+
+.texts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-neutral-900);
+}
+
+.description {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-neutral-600);
+}
+
+.runBtn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-main-500);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.runBtn:hover {
+  background: var(--color-main-600);
+}
+
+.progressBox {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progressTrack {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-neutral-200);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--color-main-500);
+  transition: width 0.2s ease;
+}
+
+.progressLabel {
+  font-size: 12px;
+  color: var(--color-neutral-600);
+}
+
+.actionsBox {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.actionsRow {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Кнопки делят строку пополам — блок по ширине совпадает с полосой загрузки. */
+.actionsRow .downloadBtn,
+.actionsRow .againBtn {
+  flex: 1;
+  justify-content: center;
+}
+
+.readyBadge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-status-success-primary);
+  background: var(--color-status-success-secondary);
+}
+
+.errorBadge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-status-error-primary);
+  background: var(--color-status-error-secondary);
+}
+
+.downloadBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-main-500);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.downloadBtn:hover {
+  background: var(--color-main-600);
+}
+
+.againBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-neutral-700);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.againBtn:hover {
+  background: var(--color-neutral-100);
+}
+
+.btnIcon {
+  font-size: 13px;
+}

@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Route } from 'react-router-dom';
 
 /**
- * Маршруты новых фич — добавляйте сюда, не трогая legacy-маршруты в App.jsx.
+ * Все маршруты приложения. Новые страницы добавляйте сюда.
  *
  * Пример:
  *
@@ -32,6 +32,11 @@ const PromoPage = lazy(() => import('../../pages/PromoPage'));
 const PromoCreatePage = lazy(() => import('../../pages/PromoCreatePage'));
 const PromoDetailPage = lazy(() => import('../../pages/PromoDetailPage'));
 const PatternsPage = lazy(() => import('../../pages/PatternsPage'));
+const ToolsPage = lazy(() => import('../../pages/ToolsPage'));
+const UploadImagePage = lazy(() => import('../../pages/UploadImagePage'));
+const ReportExportsPage = lazy(() => import('../../pages/ReportExportsPage'));
+const ForbiddenPage = lazy(() => import('../../pages/ForbiddenPage'));
+const NotFoundPage = lazy(() => import('../../pages/NotFoundPage'));
 
 export function NewAppRoutes() {
   return (
@@ -83,6 +88,26 @@ export function NewAppRoutes() {
       <Route
         path="tools/patterns"
         element={withSuspense(PatternsPage)}
+      />
+      <Route
+        path="tools"
+        element={withSuspense(ToolsPage)}
+      />
+      <Route
+        path="tools/upload_photo"
+        element={withSuspense(UploadImagePage)}
+      />
+      <Route
+        path="tools/report_exports"
+        element={withSuspense(ReportExportsPage)}
+      />
+      <Route
+        path="forbidden"
+        element={withSuspense(ForbiddenPage)}
+      />
+      <Route
+        path="*"
+        element={withSuspense(NotFoundPage)}
       />
       {/* Новые маршруты — ниже */}
     </>

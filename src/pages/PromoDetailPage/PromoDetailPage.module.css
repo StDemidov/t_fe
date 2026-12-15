@@ -533,24 +533,6 @@
   margin-left: auto;
 }
 
-.fixClustersButton {
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--color-main-500);
-  border-radius: 8px;
-  background: var(--color-neutral-50);
-  color: var(--color-main-500);
-  font: 13px 'Garet Book', sans-serif;
-  cursor: pointer;
-}
-
-.fixClustersButton:disabled {
-  border-color: var(--color-neutral-300);
-  background: var(--color-neutral-200);
-  color: var(--color-neutral-500);
-  cursor: not-allowed;
-}
-
 .applyClustersButton:disabled {
   border-color: var(--color-neutral-300);
   background: var(--color-neutral-200);
@@ -767,71 +749,6 @@
   padding: 24px;
   color: var(--color-neutral-500);
   text-align: center;
-}
-
-.modalOverlay {
-  position: fixed;
-  z-index: 1000;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(15, 23, 42, 0.35);
-}
-
-.confirmModal {
-  width: min(420px, 100%);
-  padding: 22px;
-  border: 1px solid var(--color-neutral-200);
-  border-radius: 10px;
-  background: var(--color-neutral-50);
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.2);
-}
-
-.confirmTitle {
-  margin: 0 0 12px;
-  color: var(--color-neutral-900);
-  font: 800 18px 'Garet Book', sans-serif;
-}
-
-.confirmText {
-  margin: 0 0 20px;
-  color: var(--color-neutral-700);
-  font-size: 14px;
-}
-
-.confirmActions {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-}
-
-.cancelButton,
-.confirmButton {
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 7px;
-  font: 13px 'Garet Book', sans-serif;
-  cursor: pointer;
-}
-
-.cancelButton {
-  border: 1px solid var(--color-neutral-300);
-  background: var(--color-neutral-100);
-  color: var(--color-neutral-700);
-}
-
-.confirmButton {
-  border: 1px solid var(--color-main-500);
-  background: var(--color-main-500);
-  color: #fff;
-}
-
-.cancelButton:disabled,
-.confirmButton:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .campaignSkeleton {

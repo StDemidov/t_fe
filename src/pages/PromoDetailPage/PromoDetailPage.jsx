@@ -14,7 +14,6 @@ import {
   fetchPromoCampaign,
   fetchPromoClusters,
   fetchPromoLogs,
-  updatePromoFixed,
   updatePromoClusters,
   getDefaultCampaignStartDate,
   getDefaultEndDate,
@@ -301,11 +300,8 @@ const ClusterTable = ({
   clusters,
   bidType,
   canEdit,
-  canFix,
-  isFixed,
   isFinished,
   campaignId,
-  onFixedChange,
 }) => {
   const [visibleCount, setVisibleCount] = useState(25);
   const [sortValue, setSortValue] = useState('spend:desc');
@@ -313,8 +309,6 @@ const ClusterTable = ({
   const [localDisabled, setLocalDisabled] = useState({});
   const [committedDisabled, setCommittedDisabled] = useState({});
   const [localFixed, setLocalFixed] = useState({});
-  const [fixConfirmOpen, setFixConfirmOpen] = useState(false);
-  const [fixSaving, setFixSaving] = useState(false);
   const [applySaving, setApplySaving] = useState(false);
   const dispatch = useDispatch();
   const [sortKey, direction] = sortValue.split(':');
@@ -399,21 +393,6 @@ const ClusterTable = ({
     }
   };
 
-  const handleFixedConfirm = async () => {
-    setFixSaving(true);
-    try {
-      await onFixedChange(!isFixed);
-      setLocalFixed(
-        Object.fromEntries(
-          clusters.map((cluster) => [cluster.id, !isFixed])
-        )
-      );
-      setFixConfirmOpen(false);
-    } finally {
-      setFixSaving(false);
-    }
-  };
-
   const handleScroll = (event) => {
     const element = event.currentTarget;
     const nearBottom =
@@ -439,16 +418,6 @@ const ClusterTable = ({
           onChange={setShowDisabled}
         />
         <div className={styles.clusterActions}>
-          {canFix && bidType === 'manual' ? (
-            <button
-              type="button"
-              className={styles.fixClustersButton}
-              disabled={isFinished}
-              onClick={() => setFixConfirmOpen(true)}
-            >
-              {isFixed ? 'Снять фиксацию' : 'Зафиксировать кластеры'}
-            </button>
-          ) : null}
           <button
             type="button"
             className={styles.applyClustersButton}
@@ -568,36 +537,6 @@ const ClusterTable = ({
           </tbody>
         </table>
       </div>
-      {fixConfirmOpen ? (
-        <div className={styles.modalOverlay}>
-          <div className={styles.confirmModal} role="dialog" aria-modal="true">
-            <h2 className={styles.confirmTitle}>Подтвердите действие</h2>
-            <p className={styles.confirmText}>
-              {isFixed
-                ? 'Снять фиксацию кластеров?'
-                : 'Зафиксировать кластеры?'}
-            </p>
-            <div className={styles.confirmActions}>
-              <button
-                type="button"
-                className={styles.cancelButton}
-                disabled={fixSaving}
-                onClick={() => setFixConfirmOpen(false)}
-              >
-                Отмена
-              </button>
-              <button
-                type="button"
-                className={styles.confirmButton}
-                disabled={fixSaving}
-                onClick={handleFixedConfirm}
-              >
-                {fixSaving ? 'Сохранение...' : 'Подтвердить'}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </>
   );
 };
@@ -623,7 +562,6 @@ const PromoDetailPage = () => {
     endDate: defaultEndDate,
   }));
   const [campaign, setCampaign] = useState(null);
-  const [campaignFixed, setCampaignFixed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [clusters, setClusters] = useState([]);
@@ -641,10 +579,6 @@ const PromoDetailPage = () => {
     currentUser?.permissions?.ad_camps_manage ||
       currentUser?.permissions?.is_admin
   );
-  const canFixClusters = Boolean(
-    currentUser?.permissions?.ad_camps_manage ||
-      currentUser?.permissions?.is_admin
-  );
   const isFinished = Number(campaign?.status) === 12;
 
   useEffect(() => {
@@ -655,7 +589,6 @@ const PromoDetailPage = () => {
       .then((data) => {
         if (!active) return;
         setCampaign(data);
-        setCampaignFixed(Boolean(data.isFixed));
 
         const responseEndDate = toDateInput(data.endDatetime);
         if (
@@ -753,22 +686,10 @@ const PromoDetailPage = () => {
   }, [toolbarProductVisible]);
 
   const metrics = campaign?.metrics || {};
-  const handleFixedChange = async (nextIsFixed) => {
-    await updatePromoFixed({
-      id,
-      isFixed: nextIsFixed,
-    });
-    setCampaignFixed(nextIsFixed);
-    setCampaign((current) =>
-      current ? { ...current, isFixed: nextIsFixed } : current
-    );
-  };
-
   const handleSettingsSaved = async () => {
     try {
       const data = await fetchPromoCampaign({ id, ...range });
       setCampaign(data);
-      setCampaignFixed(Boolean(data.isFixed));
     } catch {
       // Уведомление об успешном сохранении уже показала модалка.
     }
@@ -1168,10 +1089,7 @@ const PromoDetailPage = () => {
             clusters={clusters}
             bidType={campaign?.bidType}
             canEdit={canEditClusters}
-            canFix={canFixClusters}
-            isFixed={campaignFixed}
             isFinished={isFinished}
-            onFixedChange={handleFixedChange}
           />
         )}
       </section>
