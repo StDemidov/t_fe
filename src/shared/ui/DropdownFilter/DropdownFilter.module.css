@@ -31,6 +31,22 @@
   background: var(--color-neutral-50);
 }
 
+/* Есть применённые значения — подсвечиваем триггер акцентным цветом. */
+.triggerActive,
+.triggerActive:hover {
+  background: var(--color-main-100);
+  border-color: var(--color-main-500);
+  color: var(--color-main-700);
+  font-weight: 600;
+}
+
+.triggerActive:disabled,
+.triggerActive:disabled:hover {
+  background: var(--color-main-100);
+  border-color: var(--color-main-500);
+  color: var(--color-main-700);
+}
+
 .triggerLabel {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -61,6 +77,10 @@
 
 .chevronOpen {
   transform: rotate(180deg);
+}
+
+.chevronActive {
+  color: var(--color-main-600);
 }
 
 .panel {

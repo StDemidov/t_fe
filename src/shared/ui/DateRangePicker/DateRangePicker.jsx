@@ -82,6 +82,8 @@ const PRESETS = [
  *   даты не выбраны (для режима фильтра)
  * @param {() => void} [props.onClear] — если передан, в календаре появляется
  *   кнопка «Сброс» (снять выбор дат, напр. для фильтра)
+ * @param {boolean} [props.active=false] — подсветить кнопку акцентным цветом
+ *   (сигнал, что фильтр применён)
  */
 const DateRangePicker = ({
   value,
@@ -93,6 +95,7 @@ const DateRangePicker = ({
   disabled = false,
   placeholder = 'Выбрать даты',
   onClear,
+  active = false,
 }) => {
   const { startDate: initialStart = '', endDate: initialEnd = '' } = value || {};
   const [open, setOpen] = useState(false);
@@ -366,7 +369,9 @@ const DateRangePicker = ({
       <button
         type="button"
         ref={triggerRef}
-        className={`${styles.trigger} ${iconOnly ? styles.iconOnly : ''}`}
+        className={`${styles.trigger} ${iconOnly ? styles.iconOnly : ''} ${
+          active ? styles.triggerActive : ''
+        }`}
         onClick={toggle}
         disabled={disabled}
       >

@@ -26,6 +26,17 @@
   cursor: not-allowed;
 }
 
+/* Применённый поиск — акцентная рамка и фон. */
+.inputActive,
+.inputActive:focus {
+  background: var(--color-main-100);
+  border-color: var(--color-main-500);
+}
+
+.submitActive {
+  color: var(--color-main-600);
+}
+
 .submit {
   position: absolute;
   right: 4px;

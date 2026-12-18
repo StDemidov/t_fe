@@ -33,6 +33,15 @@
   cursor: default;
 }
 
+/* Применённый фильтр — акцентная подсветка кнопки. */
+.triggerActive,
+.triggerActive:hover:not(:disabled) {
+  background: var(--color-main-100);
+  border-color: var(--color-main-500);
+  color: var(--color-main-700);
+  font-weight: 600;
+}
+
 .calendarIcon {
   width: 16px;
   height: 16px;

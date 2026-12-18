@@ -29,10 +29,14 @@ import SelfPriceCell from './SelfPriceCell';
 import StatusBadge from './StatusBadge';
 import TagsCell from './TagsCell';
 import TagsFilter from './TagsFilter';
+import { readStorage, writeStorage } from '../../shared/lib';
 import styles from './SkusTable.module.css';
 
 /** Варианты количества строк на странице. */
 export const PAGE_SIZE_OPTIONS = [25, 50, 100];
+
+/** Ключ localStorage для порядка и видимости колонок таблицы. */
+const COLUMNS_STORAGE_KEY = 'skusTable.columns';
 
 /**
  * Подпись колонки в шапке: если текст не помещается, при наведении он едет
@@ -125,13 +129,43 @@ const SkusTable = ({ items, footerItems = [], withBreakdown = true, onTagFilter,
   );
   const defaultOrder = useMemo(() => allColumns.map((c) => c.id), [allColumns]);
 
-  const [columnOrder, setColumnOrder] = useState(defaultOrder);
-  const [hiddenColumns, setHiddenColumns] = useState(() => new Set());
+  // Порядок и скрытые колонки восстанавливаем из localStorage. Сохранённый
+  // порядок может быть от другого режима таблицы или устареть (колонки
+  // добавлялись/удалялись): оставляем только известные id, новые — в конец.
+  const [columnOrder, setColumnOrder] = useState(() => {
+    const saved = readStorage(COLUMNS_STORAGE_KEY);
+    if (!saved || !Array.isArray(saved.order)) return defaultOrder;
+    const known = new Set(defaultOrder);
+    const order = saved.order.filter((id) => known.has(id));
+    const missing = defaultOrder.filter((id) => !order.includes(id));
+    return [...order, ...missing];
+  });
+  const [hiddenColumns, setHiddenColumns] = useState(() => {
+    const saved = readStorage(COLUMNS_STORAGE_KEY);
+    if (!saved || !Array.isArray(saved.hidden)) return new Set();
+    const known = new Set(defaultOrder);
+    return new Set(saved.hidden.filter((id) => known.has(id)));
+  });
   const dragColRef = useRef(null);
   const [dragOverCol, setDragOverCol] = useState(null);
 
-  // Сброс порядка и видимости при смене resetTrigger.
+  // Сохраняем порядок/видимость колонок — переживают перезагрузку страницы.
   useEffect(() => {
+    writeStorage(COLUMNS_STORAGE_KEY, {
+      order: columnOrder,
+      hidden: [...hiddenColumns],
+    });
+  }, [columnOrder, hiddenColumns]);
+
+  // Сброс порядка и видимости при смене resetTrigger (кнопка «вернуть
+  // колонки») или режима таблицы. Первый запуск (монтирование) пропускаем —
+  // иначе он затрёт состояние, восстановленное из localStorage.
+  const skipInitialResetRef = useRef(true);
+  useEffect(() => {
+    if (skipInitialResetRef.current) {
+      skipInitialResetRef.current = false;
+      return;
+    }
     setColumnOrder(defaultOrder);
     setHiddenColumns(new Set());
   }, [resetTrigger, defaultOrder]);
@@ -194,6 +228,12 @@ const SkusTable = ({ items, footerItems = [], withBreakdown = true, onTagFilter,
 
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
+
+  // Смена выдачи (фильтры, сортировка, свежие данные) возвращает
+  // на первую страницу — иначе можно остаться на пустой середине списка.
+  useEffect(() => {
+    setPage(0);
+  }, [items]);
 
   const totalCount = items.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));

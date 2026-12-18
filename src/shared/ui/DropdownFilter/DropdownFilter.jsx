@@ -145,7 +145,7 @@ const DropdownFilter = ({
       <button
         type="button"
         ref={triggerRef}
-        className={styles.trigger}
+        className={`${styles.trigger} ${selected.length > 0 ? styles.triggerActive : ''}`}
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         disabled={disabled}
@@ -159,7 +159,9 @@ const DropdownFilter = ({
           <span className={styles.count}>{selected.length}</span>
         )}
         <span
-          className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}
+          className={`${styles.chevron} ${open ? styles.chevronOpen : ''} ${
+            selected.length > 0 ? styles.chevronActive : ''
+          }`}
           aria-hidden="true"
         >
           ▾

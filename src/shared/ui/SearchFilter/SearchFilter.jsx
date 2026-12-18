@@ -12,11 +12,14 @@ import styles from './SearchFilter.module.css';
  * @param {string} [props.placeholder='Поиск…'] — текст-заглушка
  * @param {(query: string) => void} props.onSearch — вызов с введённым запросом
  * @param {boolean} [props.disabled=false] — блокирует ввод и запуск поиска
+ * @param {boolean} [props.active=false] — подсветить поле акцентным цветом
+ *   (сигнал, что поиск применён)
  */
 const SearchFilter = ({
   placeholder = 'Поиск…',
   onSearch,
   disabled = false,
+  active = false,
 }) => {
   const [value, setValue] = useState('');
 
@@ -30,7 +33,7 @@ const SearchFilter = ({
     <div className={styles.root}>
       <input
         type="text"
-        className={styles.input}
+        className={`${styles.input} ${active ? styles.inputActive : ''}`}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -39,7 +42,7 @@ const SearchFilter = ({
       />
       <button
         type="button"
-        className={styles.submit}
+        className={`${styles.submit} ${active ? styles.submitActive : ''}`}
         onClick={submit}
         aria-label="Найти"
         title="Найти"

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useDispatch } from 'react-redux';
 import QRCode from 'qrcode';
+import { FaSpinner } from 'react-icons/fa';
+import { animated, useTransition } from 'react-spring';
 
 import {
   login,
@@ -32,6 +34,10 @@ const formatPhone = (digits) => {
 const cursorPos = (digits) => formatPhone(digits).length;
 
 const buildServerPhone = (digits) => '8' + digits;
+
+/** Текст ошибки из ответа сервера, если он есть; иначе fallback. */
+const serverErrorText = (result, fallback) =>
+  typeof result.payload === 'string' && result.payload ? result.payload : fallback;
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 const EyeOpen = () => (
@@ -83,46 +89,62 @@ const LoginPage = () => {
   const [phoneDigits, setPhoneDigits] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
-  const [credError, setCredError] = useState(false);
+  // Тексты ошибок: приоритет у сообщения от сервера, иначе общий текст.
+  const [credError, setCredError] = useState('');
   const [shakeKey, setShakeKey] = useState(0);
   const phoneInputRef = useRef(null);
 
   // 2FA
   const [tempToken, setTempToken] = useState(null);
   const [qrUri, setQrUri] = useState(null);
-  const qrCanvasRef = useRef(null);
 
   // OTP
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
-  const [otpError, setOtpError] = useState(false);
+  const [otpError, setOtpError] = useState('');
   const [otpShakeKey, setOtpShakeKey] = useState(0);
-  const otpRefs = [useRef(), useRef(), useRef(), useRef(), useRef(), useRef()];
+  const otpRefs = useRef([]);
 
   // Recovery
   const [recoveryCode, setRecoveryCode] = useState('');
-  const [recoveryError, setRecoveryError] = useState(false);
+  const [recoveryError, setRecoveryError] = useState('');
   const [recoveryShakeKey, setRecoveryShakeKey] = useState(0);
+  const recoveryInputRef = useRef(null);
 
   const [loading, setLoading] = useState(false);
 
   const triggerShake = useCallback((setter) => setter((k) => k + 1), []);
 
-  useEffect(() => {
-    if (qrUri && qrCanvasRef.current) {
-      QRCode.toCanvas(
-        qrCanvasRef.current,
-        qrUri,
-        {
-          width: 192,
-          margin: 1,
-          color: { dark: '#1a1523', light: '#ffffff' },
-        },
-        (err) => {
-          if (err) console.error('QR error', err);
-        }
-      );
-    }
-  }, [qrUri, stage]);
+  // Плавная смена этапов: текущий уходит вверх с затуханием, следующий выплывает снизу.
+  const stageTransitions = useTransition(stage, {
+    from: { opacity: 0, transform: 'translateY(12px)' },
+    enter: { opacity: 1, transform: 'translateY(0px)' },
+    leave: { opacity: 0, transform: 'translateY(-12px)' },
+    config: { tension: 280, friction: 26 },
+    exitBeforeEnter: true,
+  });
+
+  // Рисуем QR в callback-ref: канвас монтируется только после анимации
+  // перехода на этап QR, поэтому useEffect по stage мог сработать раньше
+  // появления канваса в DOM.
+  const drawQr = useCallback(
+    (canvas) => {
+      if (canvas && qrUri) {
+        QRCode.toCanvas(
+          canvas,
+          qrUri,
+          {
+            width: 192,
+            margin: 1,
+            color: { dark: '#1a1523', light: '#ffffff' },
+          },
+          (err) => {
+            if (err) console.error('QR error', err);
+          }
+        );
+      }
+    },
+    [qrUri]
+  );
 
   // ── Phone handlers ────────────────────────────────────────────────────────
   const handlePhoneChange = (e) => {
@@ -142,9 +164,10 @@ const LoginPage = () => {
 
   // ── Credential submit ─────────────────────────────────────────────────────
   const handleCredentialsSubmit = async () => {
-    setCredError(false);
+    if (loading) return;
+    setCredError('');
     if (phoneDigits.length < 10 || !password) {
-      setCredError(true);
+      setCredError('Введите номер телефона и пароль');
       triggerShake(setShakeKey);
       return;
     }
@@ -167,7 +190,7 @@ const LoginPage = () => {
         setStage(STAGE.OTP);
       }
     } else {
-      setCredError(true);
+      setCredError(serverErrorText(result, 'Неверный номер телефона или пароль'));
       triggerShake(setShakeKey);
     }
   };
@@ -178,11 +201,14 @@ const LoginPage = () => {
     const next = [...otpDigits];
     next[index] = digit;
     setOtpDigits(next);
-    if (digit && index < 5) otpRefs[index + 1].current?.focus();
+    if (digit && index < 5) otpRefs.current[index + 1]?.focus();
   };
   const handleOtpKeyDown = (index, e) => {
     if (e.key === 'Backspace' && !otpDigits[index] && index > 0)
-      otpRefs[index - 1].current?.focus();
+      otpRefs.current[index - 1]?.focus();
+    if (e.key === 'ArrowLeft' && index > 0) otpRefs.current[index - 1]?.focus();
+    if (e.key === 'ArrowRight' && index < 5)
+      otpRefs.current[index + 1]?.focus();
   };
   const handleOtpPaste = (e) => {
     e.preventDefault();
@@ -195,37 +221,52 @@ const LoginPage = () => {
       next[i] = ch;
     });
     setOtpDigits(next);
-    otpRefs[Math.min(pasted.length, 5)].current?.focus();
+    otpRefs.current[Math.min(pasted.length, 5)]?.focus();
   };
   const handleOtpSubmit = async () => {
+    if (loading) return;
     const code = otpDigits.join('');
     if (code.length < 6) {
-      setOtpError(true);
+      setOtpError('Введите код из 6 цифр');
       triggerShake(setOtpShakeKey);
       return;
     }
-    setOtpError(false);
+    setOtpError('');
     setLoading(true);
     const result = await dispatch(
       verify2fa({ code, tempToken, url: `${hostName}/auth/verify_2fa` })
     );
     setLoading(false);
     if (verify2fa.rejected.match(result)) {
-      setOtpError(true);
+      setOtpError(serverErrorText(result, 'Неверный код. Попробуйте ещё раз'));
       triggerShake(setOtpShakeKey);
       setOtpDigits(['', '', '', '', '', '']);
-      otpRefs[0].current?.focus();
+      otpRefs.current[0]?.focus();
     }
   };
 
+  // Автосабмит: все 6 цифр введены (вручную или вставкой) — отправляем без клика.
+  useEffect(() => {
+    if (
+      stage === STAGE.OTP &&
+      !loading &&
+      otpDigits.every((digit) => digit !== '')
+    ) {
+      handleOtpSubmit();
+    }
+    // handleOtpSubmit пересоздаётся каждый рендер — зависимости только по данным.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otpDigits, stage, loading]);
+
   // ── Recovery submit ───────────────────────────────────────────────────────
   const handleRecoverySubmit = async () => {
+    if (loading) return;
     if (!recoveryCode.trim()) {
-      setRecoveryError(true);
+      setRecoveryError('Введите код восстановления');
       triggerShake(setRecoveryShakeKey);
       return;
     }
-    setRecoveryError(false);
+    setRecoveryError('');
     setLoading(true);
     const result = await dispatch(
       loginByRecoveryCode({
@@ -236,240 +277,281 @@ const LoginPage = () => {
     );
     setLoading(false);
     if (loginByRecoveryCode.rejected.match(result)) {
-      setRecoveryError(true);
+      setRecoveryError(
+        serverErrorText(result, 'Неверный код восстановления')
+      );
       triggerShake(setRecoveryShakeKey);
     }
+  };
+
+  // Возврат к вводу телефона: сбрасываем состояние 2FA.
+  const handleBackToCredentials = () => {
+    setTempToken(null);
+    setQrUri(null);
+    setOtpDigits(['', '', '', '', '', '']);
+    setOtpError('');
+    setStage(STAGE.CREDENTIALS);
   };
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <section className={styles.loginSection}>
-      {/* ── CREDENTIALS ── */}
-      {stage === STAGE.CREDENTIALS && (
-        <form
-          className={styles.formMain}
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleCredentialsSubmit();
-          }}
-        >
-          <p className={styles.formTitle}>Вход</p>
-          <p className={styles.formSubtitle}>Введите номер телефона и пароль</p>
+      {stageTransitions((animStyle, currentStage) => (
+        <animated.div style={animStyle} className={styles.stageBox}>
+          {/* ── CREDENTIALS ── */}
+          {currentStage === STAGE.CREDENTIALS && (
+            <form
+              className={styles.formMain}
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleCredentialsSubmit();
+              }}
+            >
+              <p className={styles.formTitle}>Вход</p>
+              <p className={styles.formSubtitle}>
+                Введите номер телефона и пароль
+              </p>
 
-          <div
-            key={shakeKey}
-            className={[
-              styles.inputGroup,
-              credError ? styles.inputGroupError : '',
-              credError ? styles.shake : '',
-            ].join(' ')}
-          >
-            {/* ── Phone row ── */}
-            <div className={styles.inputRow}>
-              <span className={styles.phonePrefix}>+7</span>
-              <input
-                ref={phoneInputRef}
-                className={styles.phoneInput}
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                placeholder="(000) 000-00-00"
-                value={formatPhone(phoneDigits)}
-                onChange={handlePhoneChange}
-                onFocus={(e) => {
-                  const pos = cursorPos(phoneDigits);
-                  requestAnimationFrame(() =>
-                    e.target.setSelectionRange(pos, pos)
-                  );
-                }}
-                onClick={(e) => {
-                  const pos = cursorPos(phoneDigits);
-                  requestAnimationFrame(() =>
-                    e.target.setSelectionRange(pos, pos)
-                  );
-                }}
-                aria-label="Номер телефона"
-              />
-            </div>
+              <div
+                key={shakeKey}
+                className={[
+                  styles.inputGroup,
+                  credError ? styles.inputGroupError : '',
+                  credError ? styles.shake : '',
+                ].join(' ')}
+              >
+                {/* ── Phone row ── */}
+                <div className={styles.inputRow}>
+                  <span className={styles.phonePrefix}>+7</span>
+                  <input
+                    ref={phoneInputRef}
+                    className={styles.phoneInput}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    autoFocus
+                    placeholder="(000) 000-00-00"
+                    value={formatPhone(phoneDigits)}
+                    onChange={handlePhoneChange}
+                    onFocus={(e) => {
+                      const pos = cursorPos(phoneDigits);
+                      requestAnimationFrame(() =>
+                        e.target.setSelectionRange(pos, pos)
+                      );
+                    }}
+                    onClick={(e) => {
+                      const pos = cursorPos(phoneDigits);
+                      requestAnimationFrame(() =>
+                        e.target.setSelectionRange(pos, pos)
+                      );
+                    }}
+                    aria-label="Номер телефона"
+                  />
+                </div>
 
-            {/* ── Password row ── */}
-            <div className={styles.inputRow}>
-              <input
-                className={styles.visibleInput}
-                type={showPass ? 'text' : 'password'}
-                placeholder="Пароль"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-              />
+                {/* ── Password row ── */}
+                <div className={styles.inputRow}>
+                  <input
+                    className={styles.visibleInput}
+                    type={showPass ? 'text' : 'password'}
+                    placeholder="Пароль"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    className={styles.eyeButton}
+                    onClick={() => setShowPass((v) => !v)}
+                    tabIndex={-1}
+                  >
+                    {showPass ? <EyeClosed /> : <EyeOpen />}
+                  </button>
+                </div>
+              </div>
+
+              {credError && <p className={styles.errorMessage}>{credError}</p>}
+
+              <button
+                className={styles.submitButton}
+                type="submit"
+                disabled={loading}
+              >
+                {loading ? (
+                  <FaSpinner className={styles.spinner} />
+                ) : (
+                  'Войти'
+                )}
+              </button>
+            </form>
+          )}
+
+          {/* ── QR ── */}
+          {currentStage === STAGE.QR && (
+            <div className={styles.formMain}>
+              <p className={styles.formTitle}>Двухфакторная аутентификация</p>
+              <p className={styles.formSubtitle}>
+                Отсканируйте QR-код в приложении-аутентификаторе (Google
+                Authenticator, Яндекс Ключ и&nbsp;др.)
+              </p>
+              <div className={styles.qrWrapper}>
+                <canvas ref={drawQr} className={styles.qrCanvas} />
+              </div>
+              <button
+                className={styles.submitButton}
+                onClick={() => setStage(STAGE.OTP)}
+              >
+                Я отсканировал QR-код
+              </button>
               <button
                 type="button"
-                className={styles.eyeButton}
-                onClick={() => setShowPass((v) => !v)}
-                tabIndex={-1}
+                className={styles.ghostButton}
+                onClick={handleBackToCredentials}
               >
-                {showPass ? <EyeClosed /> : <EyeOpen />}
+                Вернуться к вводу номера
               </button>
             </div>
-          </div>
-
-          {credError && (
-            <p className={styles.errorMessage}>
-              Неверный номер телефона или пароль
-            </p>
           )}
 
-          <button
-            className={styles.submitButton}
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? 'Подождите…' : 'Войти'}
-          </button>
-        </form>
-      )}
+          {/* ── OTP ── */}
+          {currentStage === STAGE.OTP && (
+            <form
+              className={styles.formMain}
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleOtpSubmit();
+              }}
+            >
+              <p className={styles.formTitle}>Код подтверждения</p>
+              <p className={styles.formSubtitle}>
+                Введите 6-значный код из приложения-аутентификатора
+              </p>
 
-      {/* ── QR ── */}
-      {stage === STAGE.QR && (
-        <div className={styles.formMain}>
-          <p className={styles.formTitle}>Двухфакторная аутентификация</p>
-          <p className={styles.formSubtitle}>
-            Отсканируйте QR-код в приложении-аутентификаторе (Google
-            Authenticator, Яндекс Ключ и&nbsp;др.)
-          </p>
-          <div className={styles.qrWrapper}>
-            <canvas ref={qrCanvasRef} className={styles.qrCanvas} />
-          </div>
-          <button
-            className={styles.submitButton}
-            onClick={() => setStage(STAGE.OTP)}
-          >
-            Я отсканировал QR-код
-          </button>
-        </div>
-      )}
-
-      {/* ── OTP ── */}
-      {stage === STAGE.OTP && (
-        <form
-          className={styles.formMain}
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleOtpSubmit();
-          }}
-        >
-          <p className={styles.formTitle}>Код подтверждения</p>
-          <p className={styles.formSubtitle}>
-            Введите 6-значный код из приложения-аутентификатора
-          </p>
-
-          <div
-            key={otpShakeKey}
-            className={[styles.otpContainer, otpError ? styles.shake : ''].join(
-              ' '
-            )}
-            onPaste={handleOtpPaste}
-          >
-            {otpDigits.map((digit, i) => (
-              <input
-                key={i}
-                ref={otpRefs[i]}
-                type="text"
-                inputMode="numeric"
-                maxLength={1}
-                value={digit}
+              <div
+                key={otpShakeKey}
                 className={[
-                  styles.otpInput,
-                  otpError ? styles.otpError : '',
+                  styles.otpContainer,
+                  otpError ? styles.shake : '',
                 ].join(' ')}
-                onChange={(e) => handleOtpChange(i, e.target.value)}
-                onKeyDown={(e) => handleOtpKeyDown(i, e)}
-              />
-            ))}
-          </div>
+                onPaste={handleOtpPaste}
+              >
+                {otpDigits.map((digit, i) => (
+                  <input
+                    key={i}
+                    ref={(el) => (otpRefs.current[i] = el)}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={digit}
+                    autoFocus={i === 0}
+                    autoComplete={i === 0 ? 'one-time-code' : 'off'}
+                    className={[
+                      styles.otpInput,
+                      otpError ? styles.otpError : '',
+                    ].join(' ')}
+                    onChange={(e) => handleOtpChange(i, e.target.value)}
+                    onKeyDown={(e) => handleOtpKeyDown(i, e)}
+                  />
+                ))}
+              </div>
 
-          {otpError && (
-            <p className={styles.errorMessage}>
-              Неверный код. Попробуйте ещё раз
-            </p>
+              {otpError && <p className={styles.errorMessage}>{otpError}</p>}
+
+              <button
+                className={styles.submitButton}
+                type="submit"
+                disabled={loading}
+              >
+                {loading ? (
+                  <FaSpinner className={styles.spinner} />
+                ) : (
+                  'Подтвердить'
+                )}
+              </button>
+              <button
+                type="button"
+                className={styles.ghostButton}
+                onClick={() => {
+                  setOtpError('');
+                  setStage(STAGE.RECOVERY);
+                }}
+              >
+                Проблемы с аутентификатором?
+              </button>
+              <button
+                type="button"
+                className={styles.ghostButton}
+                onClick={handleBackToCredentials}
+              >
+                Изменить номер телефона
+              </button>
+            </form>
           )}
 
-          <button
-            className={styles.submitButton}
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? 'Проверка…' : 'Подтвердить'}
-          </button>
-          <button
-            type="button"
-            className={styles.ghostButton}
-            onClick={() => {
-              setOtpError(false);
-              setStage(STAGE.RECOVERY);
-            }}
-          >
-            Проблемы с аутентификатором?
-          </button>
-        </form>
-      )}
+          {/* ── RECOVERY ── */}
+          {currentStage === STAGE.RECOVERY && (
+            <form
+              className={styles.formMain}
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleRecoverySubmit();
+              }}
+            >
+              <p className={styles.formTitle}>Код восстановления</p>
+              <p className={styles.formSubtitle}>
+                Введите резервный код, сохранённый при настройке аккаунта
+              </p>
 
-      {/* ── RECOVERY ── */}
-      {stage === STAGE.RECOVERY && (
-        <form
-          className={styles.formMain}
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleRecoverySubmit();
-          }}
-        >
-          <p className={styles.formTitle}>Код восстановления</p>
-          <p className={styles.formSubtitle}>
-            Введите резервный код, сохранённый при настройке аккаунта
-          </p>
+              <div
+                key={recoveryShakeKey}
+                className={recoveryError ? styles.shake : ''}
+              >
+                <input
+                  ref={recoveryInputRef}
+                  className={[
+                    styles.recoveryInput,
+                    recoveryError ? styles.inputError : '',
+                  ].join(' ')}
+                  type="text"
+                  autoFocus
+                  placeholder="xxxx-xxxx-xxxx"
+                  value={recoveryCode}
+                  onChange={(e) => setRecoveryCode(e.target.value)}
+                />
+              </div>
 
-          <div
-            key={recoveryShakeKey}
-            className={recoveryError ? styles.shake : ''}
-          >
-            <input
-              className={[
-                styles.recoveryInput,
-                recoveryError ? styles.inputError : '',
-              ].join(' ')}
-              type="text"
-              placeholder="xxxx-xxxx-xxxx"
-              value={recoveryCode}
-              onChange={(e) => setRecoveryCode(e.target.value)}
-            />
-          </div>
+              {recoveryError && (
+                <p className={styles.errorMessage}>{recoveryError}</p>
+              )}
 
-          {recoveryError && (
-            <p className={styles.errorMessage}>Неверный код восстановления</p>
+              <button
+                className={styles.submitButton}
+                type="submit"
+                disabled={loading}
+              >
+                {loading ? (
+                  <FaSpinner className={styles.spinner} />
+                ) : (
+                  'Войти'
+                )}
+              </button>
+              <button
+                type="button"
+                className={styles.ghostButton}
+                onClick={() => {
+                  setRecoveryError('');
+                  setStage(STAGE.OTP);
+                }}
+              >
+                Вернуться к коду из приложения
+              </button>
+            </form>
           )}
-
-          <button
-            className={styles.submitButton}
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? 'Проверка…' : 'Войти'}
-          </button>
-          <button
-            type="button"
-            className={styles.ghostButton}
-            onClick={() => {
-              setRecoveryError(false);
-              setStage(STAGE.OTP);
-            }}
-          >
-            Вернуться к коду из приложения
-          </button>
-        </form>
-      )}
+        </animated.div>
+      ))}
     </section>
   );
 };
