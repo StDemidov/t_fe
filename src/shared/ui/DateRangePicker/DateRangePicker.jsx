@@ -84,6 +84,7 @@ const PRESETS = [
  *   кнопка «Сброс» (снять выбор дат, напр. для фильтра)
  * @param {boolean} [props.active=false] — подсветить кнопку акцентным цветом
  *   (сигнал, что фильтр применён)
+ * @param {string} [props.triggerClassName] — доп. класс кнопки-триггера
  */
 const DateRangePicker = ({
   value,
@@ -96,6 +97,7 @@ const DateRangePicker = ({
   placeholder = 'Выбрать даты',
   onClear,
   active = false,
+  triggerClassName = '',
 }) => {
   const { startDate: initialStart = '', endDate: initialEnd = '' } = value || {};
   const [open, setOpen] = useState(false);
@@ -371,7 +373,7 @@ const DateRangePicker = ({
         ref={triggerRef}
         className={`${styles.trigger} ${iconOnly ? styles.iconOnly : ''} ${
           active ? styles.triggerActive : ''
-        }`}
+        } ${triggerClassName}`}
         onClick={toggle}
         disabled={disabled}
       >

@@ -1,16 +1,32 @@
-import { FaDownload, FaRedo } from 'react-icons/fa';
+import {
+  FaBolt,
+  FaClock,
+  FaCode,
+  FaDownload,
+  FaFileExcel,
+  FaRedo,
+} from 'react-icons/fa';
 import { animated, useTransition } from 'react-spring';
 
 import { useDbExport } from '../../model/useDbExport';
 import styles from './ExportCard.module.css';
 
 /**
- * Карточка выгрузки: кнопка запуска, полоса прогресса во время запроса
- * и плашка «Готово к скачиванию» с кнопкой после ответа бэкенда.
+ * Карточка выгрузки: иконка, JSON-чип, название с описанием и внизу
+ * кнопка запуска; во время запроса — полоса прогресса, после ответа —
+ * плашка «Готово к скачиванию» с кнопками.
  *
  * Состояния сменяются с анимацией: текущее уползает вверх с затуханием,
- * следующее выплывает снизу. Высота блока зафиксирована, поэтому
- * карточка при переходах не прыгает.
+ * следующее выплывает снизу. Высота блока контролов зафиксирована,
+ * поэтому карточка при переходах не прыгает.
+ *
+ * @param {object} props
+ * @param {import('react-icons').IconType} props.icon — иконка выгрузки
+ * @param {'purple'|'blue'|'green'|'amber'} [props.tint='purple'] — цвет плашки иконки
+ * @param {'json'|'xlsx'} [props.format='json'] — формат файла (чип и кнопка)
+ * @param {(payload: string) => void} [props.onDownload] — кастомная
+ *   обработка скачивания (получает «сырой» ответ бэкенда текстом);
+ *   без неё payload отдаётся пользователю как json-файл
  */
 const ExportCard = ({
   title,
@@ -19,10 +35,22 @@ const ExportCard = ({
   filename,
   buttonText,
   tempoFactor,
+  icon: Icon,
+  tint = 'purple',
+  format = 'json',
+  onDownload,
 }) => {
-  const { state, progress, start, download, reset } = useDbExport({
+  const { state, progress, start, download, reset, payload } = useDbExport({
     tempoFactor,
   });
+
+  const handleDownload = () => {
+    if (onDownload) {
+      onDownload(payload);
+    } else {
+      download(filename);
+    }
+  };
 
   const transitions = useTransition(state, {
     from: { opacity: 0, transform: 'translateY(8px)' },
@@ -34,6 +62,26 @@ const ExportCard = ({
 
   return (
     <div className={`card ${styles.card}`}>
+      <div className={styles.topRow}>
+        {Icon && (
+          <span className={`${styles.iconBadge} ${styles[`tint_${tint}`]}`}>
+            <Icon />
+          </span>
+        )}
+        <span
+          className={`${styles.formatChip} ${
+            format === 'xlsx' ? styles.chipXlsx : styles.chipJson
+          }`}
+        >
+          {format === 'xlsx' ? (
+            <FaFileExcel className={styles.chipIcon} />
+          ) : (
+            <FaCode className={styles.chipIcon} />
+          )}
+          {format.toUpperCase()}
+        </span>
+      </div>
+
       <div className={styles.texts}>
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.description}>{description}</p>
@@ -43,13 +91,20 @@ const ExportCard = ({
         {transitions((animStyle, current) => (
           <animated.div style={{ ...animStyle, width: '100%' }}>
             {current === 'idle' && (
-              <button
-                type="button"
-                className={styles.runBtn}
-                onClick={() => start(endpoint)}
-              >
-                {buttonText}
-              </button>
+              <div className={styles.idleRow}>
+                <span className={styles.hint}>
+                  <FaClock className={styles.hintIcon} />
+                  до нескольких минут
+                </span>
+                <button
+                  type="button"
+                  className={styles.runBtn}
+                  onClick={() => start(endpoint)}
+                >
+                  <FaBolt className={styles.btnIcon} />
+                  {buttonText}
+                </button>
+              </div>
             )}
 
             {current === 'loading' && (
@@ -67,16 +122,16 @@ const ExportCard = ({
             )}
 
             {current === 'ready' && (
-              <div className={styles.actionsBox}>
+              <div className={styles.readyRow}>
                 <span className={styles.readyBadge}>Готово к скачиванию</span>
                 <div className={styles.actionsRow}>
                   <button
                     type="button"
                     className={styles.downloadBtn}
-                    onClick={() => download(filename)}
+                    onClick={handleDownload}
                   >
                     <FaDownload className={styles.btnIcon} />
-                    Скачать JSON
+                    Скачать {format.toUpperCase()}
                   </button>
                   <button
                     type="button"

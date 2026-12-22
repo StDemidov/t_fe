@@ -1,32 +1,90 @@
 .card {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  flex-direction: column;
+  gap: 16px;
+  /* Высокая карточка как в макете: контент прижат к краям. */
+  min-height: 240px;
 }
 
-.controls {
+.topRow {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Плашка иконки: скруглённый квадрат с тонированным фоном. */
+.iconBadge {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  /* Фиксированные размеры: карточка не прыгает по высоте/ширине
-  при смене состояний (кнопка → прогресс → плашка с кнопками). */
-  width: 280px;
-  min-height: 92px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 18px;
+}
+
+.tint_purple {
+  background: var(--color-main-100);
+  color: var(--color-main-500);
+}
+
+.tint_blue {
+  background: var(--color-status-info-secondary);
+  color: var(--color-status-info-primary);
+}
+
+.tint_green {
+  background: var(--color-status-success-secondary);
+  color: var(--color-status-success-primary);
+}
+
+.tint_amber {
+  background: var(--color-status-attention-secondary);
+  color: var(--color-status-attention-primary);
+}
+
+/* Чип формата файла: янтарный JSON, зелёный XLSX. */
+.formatChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.chipJson {
+  border: 1px solid #f0dfba;
+  background: var(--color-status-attention-secondary);
+  color: var(--color-status-attention-primary);
+}
+
+.chipXlsx {
+  border: 1px solid #bfe6d2;
+  background: var(--color-status-success-secondary);
+  color: var(--color-status-success-primary);
+}
+
+.chipIcon {
+  font-size: 10px;
 }
 
 .texts {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 6px;
+  /* Тексты занимают середину, контролы прижаты к низу карточки. */
+  flex: 1;
+  /* Глобальный .App центрирует текст. */
+  text-align: left;
 }
 
 .title {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--color-neutral-900);
 }
@@ -38,14 +96,58 @@
   color: var(--color-neutral-600);
 }
 
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  /* Фиксированная высота: карточка не прыгает при смене состояний
+  (кнопка → прогресс → плашка с кнопками). */
+  min-height: 92px;
+}
+
+/* Состояние покоя: хинт слева, кнопка справа; при нехватке ширины
+переносятся на две строки, кнопка не вылезает за карточку. */
+.idleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-neutral-500);
+  white-space: nowrap;
+}
+
+.hintIcon {
+  font-size: 13px;
+}
+
 .runBtn {
-  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* Кнопка по ширине равна ряду «Скачать + Заново» в состоянии «Готово»;
+  при нехватке места переносится под хинт. */
+  flex: 0 1 auto;
+  width: 272px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px 18px;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--color-main-500);
   color: #fff;
   font-size: 14px;
   font-weight: 500;
+  text-align: center;
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -80,6 +182,17 @@
   color: var(--color-neutral-600);
 }
 
+/* Готово: текст слева (на месте хинта), кнопки справа в один ряд.
+Ширина ряда кнопок фиксирована — кнопка «Сформировать выгрузку»
+в состоянии покоя ровно такой же ширины. */
+.readyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
 .actionsBox {
   width: 100%;
   display: flex;
@@ -89,17 +202,17 @@
 }
 
 .actionsRow {
-  width: 100%;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 8px;
+  width: 272px;
+  max-width: 100%;
 }
 
-/* Кнопки делят строку пополам — блок по ширине совпадает с полосой загрузки. */
+/* Кнопки делят ряд пополам. */
 .actionsRow .downloadBtn,
 .actionsRow .againBtn {
   flex: 1;
-  justify-content: center;
 }
 
 .readyBadge {
@@ -123,14 +236,17 @@
 .downloadBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
+  /* Высота и шрифт — как у кнопки «Сформировать выгрузку». */
   padding: 10px 16px;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--color-main-500);
   color: #fff;
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -142,13 +258,16 @@
 .againBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
+  /* Высота и шрифт — как у кнопки «Сформировать выгрузку». */
   padding: 10px 16px;
   border: 1px solid var(--color-neutral-300);
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--color-neutral-700);
   font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s ease;
 }

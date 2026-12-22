@@ -1,0 +1,166 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  /* Панель почти на всю высоту страницы: меню (84px) + паддинги
+  и шапка страницы + небольшой отступ от нижнего края. */
+  height: calc(100vh - 215px);
+  /* Глобальный .App центрирует текст — панель выравниваем влево. */
+  text-align: left;
+}
+
+.headerRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.headerTexts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-neutral-900);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-neutral-500);
+}
+
+/* Зелёный чип формата файлов (пара к янтарному JSON у выгрузок). */
+.xlsxChip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid #bfe6d2;
+  border-radius: 999px;
+  background: var(--color-status-success-secondary);
+  color: var(--color-status-success-primary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.chipIcon {
+  font-size: 10px;
+}
+
+.picker {
+  margin: 14px 0;
+}
+
+/* Белая кнопка выбора дат на белой панели. */
+.pickerTrigger {
+  background: #fff;
+}
+
+/* Тело занимает всю свободную высоту панели; внутри — вертикальный
+скролл без передачи прокрутки странице, шапка колонок липнет к верху.
+Рамка со скруглением, фон белый. */
+.tableScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 12px;
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-500);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.thDate {
+  width: 130px;
+}
+
+.thAction {
+  width: 52px;
+}
+
+.row:hover {
+  background: var(--color-main-50);
+}
+
+.td {
+  padding: 12px;
+  color: var(--color-neutral-900);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.tdDate {
+  color: var(--color-neutral-600);
+  white-space: nowrap;
+}
+
+.tdAction {
+  text-align: right;
+}
+
+.fileName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  word-break: break-all;
+}
+
+.fileIcon {
+  flex-shrink: 0;
+  font-size: 16px;
+  color: var(--color-status-success-primary);
+}
+
+/* Отдельная кнопка скачивания файла. */
+.downloadBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-neutral-200);
+  color: var(--color-neutral-700);
+  font-size: 13px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.downloadBtn:hover {
+  background: var(--color-neutral-300);
+  color: var(--color-neutral-900);
+}
+
+.stateBox {
+  padding: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-neutral-500);
+  border: 1px dashed var(--color-neutral-300);
+  border-radius: 8px;
+}

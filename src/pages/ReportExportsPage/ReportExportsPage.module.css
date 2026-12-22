@@ -1,16 +1,26 @@
-.info {
-  margin-bottom: 16px;
+/* Колонка выгрузок слева + таблица отчётов справа. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 690px;
+  gap: 24px;
+  align-items: start;
 }
 
-.infoText {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-neutral-700);
+@media (max-width: 1400px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
 }
 
+/* Карточки выгрузок: по две в ряд, как в макете. */
 .grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
 }

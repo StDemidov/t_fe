@@ -153,52 +153,6 @@
   position: relative;
 }
 
-/* Оверлей поверх таблицы на время формирования отчёта. */
-.exportOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(2px);
-}
-
-/* Статус-бар загрузки. */
-.exportBar {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--color-card-bg, #fff);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
-  color: var(--color-neutral-700);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.exportText {
-  white-space: nowrap;
-}
-
-.exportSpinner {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  border: 2px solid var(--color-main-200, #d7caf5);
-  border-top-color: var(--color-main-600, #623fc0);
-  border-radius: 50%;
-  animation: exportSpin 0.9s linear infinite;
-}
-
-@keyframes exportSpin {
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
 /* Скелетон страницы: повторяет layout — фильтры сверху, таблица снизу. */
 .skeleton {
   flex: 1;

@@ -1,15 +1,20 @@
 import * as XLSX from 'xlsx';
 
-import { fetchSelfprices } from '../../../entities/sku-metrics/api/fetchSkusMetrics';
-
 /**
- * Выгрузка себестоимостей: один запрос get_db_data/selfprices, результат
- * не храним — сразу строим Excel. На каждый артикул приходит словарь
+ * Скачивание себестоимостей: собирает Excel из «сырого» ответа
+ * get_db_data/selfprices (текст JSON). На каждый артикул приходит словарь
  * баркодов, поэтому для каждого баркода создаём отдельную строку,
  * а SKU/Артикул/Категория в ней повторяются.
+ *
+ * @param {string} payload — ответ бэкенда текстом
  */
-export const exportSelfprices = async () => {
-  const list = await fetchSelfprices();
+export const downloadSelfpricesXlsx = (payload) => {
+  let list;
+  try {
+    list = JSON.parse(payload);
+  } catch {
+    return;
+  }
   if (!Array.isArray(list) || list.length === 0) return;
 
   const rows = [];

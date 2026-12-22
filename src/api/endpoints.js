@@ -77,5 +77,7 @@ export const endpoints = {
     barcodeInfo: '/get_db_data/barcode_info',
     mapSridFbsFbw: '/get_db_data/map_srid_fbs_fbw',
     skuSizeBarcodes: '/get_db_data/sku_size_barcodes',
+    // Список отчётов по остаткам на складах WB (xlsx-файлы в S3).
+    warehouseRemainsReports: '/get_db_data/warehouse_remains_reports',
   },
 };

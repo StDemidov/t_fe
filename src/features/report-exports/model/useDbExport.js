@@ -83,5 +83,5 @@ export const useDbExport = ({ tempoFactor = 1 } = {}) => {
     setPayload(null);
   }, []);
 
-  return { state, progress, start, download, reset };
+  return { state, progress, start, download, reset, payload };
 };

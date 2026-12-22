@@ -1,9 +1,15 @@
+import { FaBarcode, FaFileAlt, FaRubleSign, FaTag } from 'react-icons/fa';
+
 import { endpoints } from '../../api';
-import { ExportCard } from '../../features/report-exports';
+import {
+  ExportCard,
+  WarehouseRemainsTable,
+  downloadSelfpricesXlsx,
+} from '../../features/report-exports';
 import '../../app/styles/global.css';
 import styles from './ReportExportsPage.module.css';
 
-/** Доступные выгрузки: кнопка запускает GET-запрос, ответ скачивается как json. */
+/** Доступные выгрузки: кнопка запускает GET-запрос, ответ скачивается файлом. */
 const EXPORTS = [
   {
     id: 'barcodeInfo',
@@ -11,6 +17,8 @@ const EXPORTS = [
     description: 'Сведения о товарах по баркодам.',
     endpoint: endpoints.reportExports.barcodeInfo,
     filename: 'barcode_info.json',
+    icon: FaBarcode,
+    tint: 'purple',
   },
   {
     id: 'mapSridFbsFbw',
@@ -18,6 +26,8 @@ const EXPORTS = [
     description: 'Схема FBS или FBW по SRID заказа.',
     endpoint: endpoints.reportExports.mapSridFbsFbw,
     filename: 'map_srid_fbs_fbw.json',
+    icon: FaFileAlt,
+    tint: 'blue',
     // Тяжёлая выгрузка — имитация прогресса ползёт вдвое медленнее.
     tempoFactor: 2,
   },
@@ -27,13 +37,27 @@ const EXPORTS = [
     description: 'Баркоды по артикулам и размерам.',
     endpoint: endpoints.reportExports.skuSizeBarcodes,
     filename: 'sku_size_barcodes.json',
+    icon: FaTag,
+    tint: 'green',
+  },
+  {
+    id: 'selfprices',
+    title: 'Себестоимости',
+    description: 'Себестоимость артикулов по баркодам.',
+    endpoint: endpoints.skusMetrics.getSelfprices,
+    icon: FaRubleSign,
+    tint: 'amber',
+    format: 'xlsx',
+    // Ответ — json, Excel собираем на клиенте при скачивании.
+    onDownload: downloadSelfpricesXlsx,
   },
 ];
 
 /**
  * Вспомогательные выгрузки для отчета по реализации.
  * Каждая карточка — отдельный запрос к БД: во время запроса показываем
- * полосу прогресса, после ответа — кнопку скачивания json-файла.
+ * полосу прогресса, после ответа — кнопку скачивания файла.
+ * Справа — готовые отчёты по остаткам на складах.
  */
 const ReportExportsPage = () => {
   return (
@@ -42,27 +66,26 @@ const ReportExportsPage = () => {
         <h1 className="pageTitle">Вспомогательные выгрузки для отчета по реализации</h1>
       </header>
 
-      <div className={`card ${styles.info}`}>
-        <p className={styles.infoText}>
-          Выгрузка данных из БД для сведения отчетов. Нажмите кнопку нужной
-          выгрузки — запрос может занять некоторое время. Когда данные будут
-          готовы, появится кнопка скачивания: файл сохраняется в формате JSON
-          в том виде, в каком его вернул бэкенд.
-        </p>
-      </div>
+      <div className={styles.layout}>
+        <div className={styles.grid}>
+          {EXPORTS.map((item) => (
+            <ExportCard
+              key={item.id}
+              title={item.title}
+              description={item.description}
+              endpoint={item.endpoint}
+              filename={item.filename}
+              buttonText="Сформировать выгрузку"
+              tempoFactor={item.tempoFactor}
+              icon={item.icon}
+              tint={item.tint}
+              format={item.format}
+              onDownload={item.onDownload}
+            />
+          ))}
+        </div>
 
-      <div className={styles.grid}>
-        {EXPORTS.map((item) => (
-          <ExportCard
-            key={item.id}
-            title={item.title}
-            description={item.description}
-            endpoint={item.endpoint}
-            filename={item.filename}
-            buttonText="Сформировать выгрузку"
-            tempoFactor={item.tempoFactor}
-          />
-        ))}
+        <WarehouseRemainsTable />
       </div>
     </div>
   );

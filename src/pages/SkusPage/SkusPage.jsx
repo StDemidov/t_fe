@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { IoMdRefreshCircle } from 'react-icons/io';
 import { MdFilterAltOff } from 'react-icons/md';
-import { FaFileExcel, FaRubleSign, FaTag } from 'react-icons/fa';
+import { FaFileExcel, FaTag } from 'react-icons/fa';
 
 import { selectUser } from '../../redux/slices/authSlice';
 import {
@@ -24,7 +24,7 @@ import { SkusTable } from '../../widgets/skus-table';
 import { matchesAllColumnFilters } from '../../widgets/skus-table/columnFilters';
 import { getStatusMeta } from '../../widgets/promo/PromoTable/statuses';
 import { getAbTestStatus } from '../../widgets/ab-tests/lib/abTestStatuses';
-import { exportSkusToExcel, exportSelfprices } from '../../features/skus-export';
+import { exportSkusToExcel } from '../../features/skus-export';
 import { readStorage, writeStorage } from '../../shared/lib';
 import ExportModal from './ExportModal';
 import {
@@ -145,8 +145,6 @@ const SkusPage = () => {
   const [resetColumns, setResetColumns] = useState(0);
   // Ключ перезапуска поисковой строки при сбросе фильтров.
   const [searchResetKey, setSearchResetKey] = useState(0);
-  // Флаг загрузки выгрузки себестоимостей.
-  const [isExporting, setIsExporting] = useState(false);
   // Состояние модалки экспорта Excel: null | 'choose' | 'loading' | 'success'.
   const [exportState, setExportState] = useState(null);
   // Открыто ли окно управления тегами.
@@ -539,17 +537,6 @@ const SkusPage = () => {
     }
   };
 
-  // Выгрузка себестоимостей: логика в features/skus-export.
-  const handleExportSelfprices = async () => {
-    if (isExporting) return;
-    setIsExporting(true);
-    try {
-      await exportSelfprices();
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
   // Счётчик активных фильтров: непустые списки + поиск + фильтр даты старта
   // + числовые фильтры колонок. Нужен для бейджа на кнопке сброса.
   const activeFiltersCount =
@@ -612,15 +599,6 @@ const SkusPage = () => {
           >
             <FaFileExcel className={styles.headerBtnIcon} />
             Экспорт
-          </button>
-          <button
-            type="button"
-            className={styles.headerBtn}
-            onClick={handleExportSelfprices}
-            disabled={isExporting || isLoading}
-          >
-            <FaRubleSign className={styles.headerBtnIcon} />
-            Себестоимости
           </button>
           <DateRangePicker
             value={dateRange}
@@ -833,16 +811,6 @@ const SkusPage = () => {
               onClose={() => setExportState(null)}
               onExport={handleExportChoice}
             />
-            {isExporting && (
-              <div className={styles.exportOverlay}>
-                <div className={styles.exportBar}>
-                  <span className={styles.exportSpinner} />
-                  <span className={styles.exportText}>
-                    Формирование отчёта…
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       )}
